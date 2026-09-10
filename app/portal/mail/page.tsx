@@ -1,5 +1,9 @@
 import Link from "next/link";
-import { PortalLink } from "@/components/portal/PortalLink";
+import {
+  FilteredListLeaveLink,
+  PersistListFiltersForm,
+  RestoreListFilters,
+} from "@/components/portal/list-filters";
 import {
   Mail,
   Plus,
@@ -17,10 +21,6 @@ import { EmptyState } from "@/components/portal/EmptyState";
 import { Pagination } from "@/components/portal/Pagination";
 import { formatDate } from "@/lib/utils";
 import { cn } from "@/lib/utils";
-import {
-  PersistListFiltersForm,
-  RestoreListFilters,
-} from "@/components/portal/list-filters";
 import { LIST_FILTER_KEYS } from "@/lib/portal-list-filters";
 
 export const metadata = { title: "البريد" };
@@ -200,8 +200,10 @@ export default async function MailPage({
               const inbound = m.direction === "inbound";
               return (
                 <li key={m.id}>
-                  <PortalLink
+                  <FilteredListLeaveLink
                     href={`/portal/mail/${m.id}`}
+                    path="/portal/mail"
+                    keys={LIST_FILTER_KEYS.mail}
                     className="block p-4 sm:p-5 hover:bg-gray-50 dark:hover:bg-gray-800/40"
                   >
                     <div className="flex items-start gap-3 sm:gap-4">
@@ -246,7 +248,7 @@ export default async function MailPage({
                         ) : null}
                       </div>
                     </div>
-                  </PortalLink>
+                  </FilteredListLeaveLink>
                 </li>
               );
             })}

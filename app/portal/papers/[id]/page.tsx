@@ -1,4 +1,5 @@
-import Link from "next/link";
+import { FilteredListBackLink } from "@/components/portal/list-filters";
+import { LIST_FILTER_KEYS } from "@/lib/portal-list-filters";
 import { notFound } from "next/navigation";
 import { ArrowRight, Building2, Calendar, User } from "lucide-react";
 import { requireUser } from "@/lib/auth";
@@ -87,13 +88,14 @@ export default async function PaperPage({
 
   return (
     <div>
-      <Link
-        href="/portal/papers"
+      <FilteredListBackLink
+        path="/portal/papers"
+        keys={LIST_FILTER_KEYS.papers}
         className="inline-flex items-center gap-1 text-sm text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 mb-3"
       >
         <ArrowRight className="w-4 h-4" />
         العودة إلى الأوراق
-      </Link>
+      </FilteredListBackLink>
 
       <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
         <PageHeader

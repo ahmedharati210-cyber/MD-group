@@ -1,6 +1,10 @@
 import Link from "next/link";
 import { FileText, Plus, Building2 } from "lucide-react";
-import { PortalLink } from "@/components/portal/PortalLink";
+import {
+  FilteredListLeaveLink,
+  PersistListFiltersForm,
+  RestoreListFilters,
+} from "@/components/portal/list-filters";
 import { PaperRenewalToggle } from "@/components/papers/PaperRenewalToggle";
 import { requireFeature } from "@/lib/auth";
 import { getPapersData, type PaperDoc } from "@/lib/data/papers";
@@ -17,10 +21,6 @@ import {
   paperExpiryVisualState,
   type PaperExpiryVisualState,
 } from "@/lib/paper-expiry";
-import {
-  PersistListFiltersForm,
-  RestoreListFilters,
-} from "@/components/portal/list-filters";
 import { LIST_FILTER_KEYS } from "@/lib/portal-list-filters";
 export const metadata = { title: "الأوراق الرسمية" };
 
@@ -294,8 +294,10 @@ export default async function PapersPage({
                   key={d.id}
                   className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-4 shadow-xs"
                 >
-                  <PortalLink
+                  <FilteredListLeaveLink
                     href={`/portal/papers/${d.id}`}
+                    path="/portal/papers"
+                    keys={LIST_FILTER_KEYS.papers}
                     className="block hover:opacity-90 transition-opacity"
                   >
                     <div className="flex items-start gap-3 mb-2">
@@ -344,7 +346,7 @@ export default async function PapersPage({
                         </span>
                       </div>
                     </div>
-                  </PortalLink>
+                  </FilteredListLeaveLink>
                   {shouldShowRenewalToggle(d) ? (
                     <div className="mt-3 pt-3 border-t border-gray-100 dark:border-gray-800">
                       <PaperRenewalToggle
@@ -391,13 +393,15 @@ export default async function PapersPage({
                         className="hover:bg-gray-50 dark:hover:bg-gray-800/40 transition-colors"
                       >
                         <td className="px-5 py-3">
-                          <PortalLink
+                          <FilteredListLeaveLink
                             href={`/portal/papers/${d.id}`}
+                            path="/portal/papers"
+                            keys={LIST_FILTER_KEYS.papers}
                             className="font-semibold text-gray-900 dark:text-gray-100 hover:text-primary-700 dark:hover:text-primary-400 inline-flex items-center gap-2"
                           >
                             <FileText className="w-4 h-4 text-gray-400 dark:text-gray-500" />
                             {d.title}
-                          </PortalLink>
+                          </FilteredListLeaveLink>
                         </td>
                         <td className="px-5 py-3 text-gray-700 dark:text-gray-300">
                           {paperCategoryLabelFor(d.category)}

@@ -1,8 +1,9 @@
 "use client";
 
 import { useActionState } from "react";
-import Link from "next/link";
 import { createRequestAction } from "@/app/portal/requests/actions";
+import { FilteredListBackLink } from "@/components/portal/list-filters";
+import { LIST_FILTER_KEYS } from "@/lib/portal-list-filters";
 
 type State = { error?: string; ok?: boolean };
 const init: State = {};
@@ -44,9 +45,9 @@ export function RequestForm({ today }: { today: string }) {
         <button type="submit" disabled={isPending} className="flex-1 py-2.5 bg-primary-600 text-white rounded-xl font-semibold text-sm hover:bg-primary-700 disabled:opacity-60 transition-colors">
           {isPending ? "جارٍ الإرسال..." : "إرسال الطلب"}
         </button>
-        <Link href="/portal/requests" className="flex-1 py-2.5 bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 rounded-xl font-semibold text-sm text-center hover:bg-gray-200 dark:hover:bg-gray-700">
+        <FilteredListBackLink path="/portal/requests" keys={LIST_FILTER_KEYS.requests} className="flex-1 py-2.5 bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 rounded-xl font-semibold text-sm text-center hover:bg-gray-200 dark:hover:bg-gray-700">
           إلغاء
-        </Link>
+        </FilteredListBackLink>
       </div>
     </form>
   );

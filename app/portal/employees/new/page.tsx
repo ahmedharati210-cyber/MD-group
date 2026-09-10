@@ -1,9 +1,10 @@
-import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { requireRole } from "@/lib/auth";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { PageHeader } from "@/components/portal/PageHeader";
 import { NewEmployeeForm } from "./new-employee-form";
+import { FilteredListBackLink } from "@/components/portal/list-filters";
+import { LIST_FILTER_KEYS } from "@/lib/portal-list-filters";
 
 export const metadata = { title: "إضافة موظف" };
 
@@ -18,13 +19,14 @@ export default async function NewEmployeePage() {
 
   return (
     <div className="max-w-3xl">
-      <Link
-        href="/portal/employees"
+      <FilteredListBackLink
+        path="/portal/employees"
+        keys={LIST_FILTER_KEYS.employees}
         className="inline-flex items-center gap-1 text-sm text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 mb-3"
       >
         <ArrowRight className="w-4 h-4" />
         العودة إلى القائمة
-      </Link>
+      </FilteredListBackLink>
       <PageHeader
         title="إضافة موظف جديد"
         description="سيتم إنشاء حساب تسجيل دخول للموظف وإرساله للمدير."

@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
-import Link from "next/link";
 import { ArrowRight, ClipboardEdit, CalendarDays, User } from "lucide-react";
+import { FilteredListBackLink } from "@/components/portal/list-filters";
+import { LIST_FILTER_KEYS } from "@/lib/portal-list-filters";
 import { requireUser } from "@/lib/auth";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { RespondForm } from "@/components/requests/RespondForm";
@@ -46,9 +47,9 @@ export default async function RequestDetailPage({ params }: { params: Promise<{ 
   return (
     <div className="max-w-2xl">
       <div className="flex items-center gap-2 mb-6">
-        <Link href="/portal/requests" className="flex items-center gap-1.5 text-sm text-gray-500 dark:text-gray-400 hover:text-primary-600 dark:hover:text-primary-400">
+        <FilteredListBackLink path="/portal/requests" keys={LIST_FILTER_KEYS.requests} className="flex items-center gap-1.5 text-sm text-gray-500 dark:text-gray-400 hover:text-primary-600 dark:hover:text-primary-400">
           <ArrowRight className="w-4 h-4" /> الطلبات
-        </Link>
+        </FilteredListBackLink>
       </div>
 
       <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 shadow-xs overflow-hidden">

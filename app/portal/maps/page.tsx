@@ -9,6 +9,7 @@ import { EmptyState } from "@/components/portal/EmptyState";
 import { DeleteMapButton } from "@/components/maps/DeleteMapButton";
 import { MapsFilter } from "@/components/maps/MapsFilter";
 import {
+  FilteredListLeaveLink,
   PersistListFiltersForm,
   RestoreListFilters,
 } from "@/components/portal/list-filters";
@@ -143,9 +144,9 @@ export default async function MapsPage({
                 </div>
                 {canManage ? (
                   <div className="flex gap-1 shrink-0">
-                    <Link href={`/portal/maps/${m.id}/edit`} className="inline-flex min-h-11 min-w-11 items-center justify-center text-gray-400 hover:text-primary-600 dark:hover:text-primary-400 transition-colors" aria-label="تعديل">
+                    <FilteredListLeaveLink href={`/portal/maps/${m.id}/edit`} path="/portal/maps" keys={LIST_FILTER_KEYS.maps} className="inline-flex min-h-11 min-w-11 items-center justify-center text-gray-400 hover:text-primary-600 dark:hover:text-primary-400 transition-colors" aria-label="تعديل">
                       <Pencil className="w-4 h-4" />
-                    </Link>
+                    </FilteredListLeaveLink>
                     <DeleteMapButton mapId={m.id} />
                   </div>
                 ) : null}

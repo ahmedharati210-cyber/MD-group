@@ -16,6 +16,8 @@ import { PageHeader } from "@/components/portal/PageHeader";
 import { DeleteButton } from "@/components/portal/DeleteButton";
 import { formatDate } from "@/lib/utils";
 import { deleteMailAction } from "../actions";
+import { FilteredListBackLink } from "@/components/portal/list-filters";
+import { LIST_FILTER_KEYS } from "@/lib/portal-list-filters";
 
 export default async function MailDetailPage({
   params,
@@ -48,13 +50,14 @@ export default async function MailDetailPage({
 
   return (
     <div>
-      <Link
-        href="/portal/mail"
+      <FilteredListBackLink
+        path="/portal/mail"
+        keys={LIST_FILTER_KEYS.mail}
         className="inline-flex items-center gap-1 text-sm text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 mb-3"
       >
         <ArrowRight className="w-4 h-4" />
         العودة إلى السجل
-      </Link>
+      </FilteredListBackLink>
 
       <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 mb-4">
         <div className="flex items-start gap-3 min-w-0">

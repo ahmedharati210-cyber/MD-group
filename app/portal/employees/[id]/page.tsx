@@ -17,6 +17,8 @@ import { PageHeader } from "@/components/portal/PageHeader";
 import { DeleteButton } from "@/components/portal/DeleteButton";
 import { formatDate, formatTime } from "@/lib/utils";
 import { deleteEmployeeAction } from "../actions";
+import { FilteredListBackLink } from "@/components/portal/list-filters";
+import { LIST_FILTER_KEYS } from "@/lib/portal-list-filters";
 import type { BloodType, ContractType, EducationLevel, Gender } from "@/types/db";
 
 // ── Label helpers ────────────────────────────────────────────
@@ -105,13 +107,14 @@ export default async function EmployeeProfilePage({
   return (
     <div>
       {me.role !== "employee" ? (
-        <Link
-          href="/portal/employees"
+        <FilteredListBackLink
+          path="/portal/employees"
+          keys={LIST_FILTER_KEYS.employees}
           className="inline-flex items-center gap-1 text-sm text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 mb-3"
         >
           <ArrowRight className="w-4 h-4" />
           العودة إلى القائمة
-        </Link>
+        </FilteredListBackLink>
       ) : null}
 
       <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 mb-4">

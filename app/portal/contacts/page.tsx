@@ -17,6 +17,7 @@ import { DeleteButton } from "@/components/portal/DeleteButton";
 import { deleteContactAction } from "./actions";
 import type { TradeCategory } from "@/types/db";
 import {
+  FilteredListLeaveLink,
   PersistListFiltersForm,
   RestoreListFilters,
 } from "@/components/portal/list-filters";
@@ -192,10 +193,10 @@ export default async function ContactsPage({ searchParams }: { searchParams: Sea
                 </ul>
                 {canEdit ? (
                   <div className="mt-4 pt-3 border-t border-gray-100 dark:border-gray-800 flex items-center gap-2">
-                    <Link href={`/portal/contacts/${c.id}/edit`} className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200 text-xs font-semibold hover:bg-gray-200 dark:hover:bg-gray-700">
+                    <FilteredListLeaveLink href={`/portal/contacts/${c.id}/edit`} path="/portal/contacts" keys={LIST_FILTER_KEYS.contacts} className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200 text-xs font-semibold hover:bg-gray-200 dark:hover:bg-gray-700">
                       <Pencil className="w-3.5 h-3.5" />
                       تعديل
-                    </Link>
+                    </FilteredListLeaveLink>
                     <DeleteButton action={deleteContactAction} id={c.id} compact />
                   </div>
                 ) : null}

@@ -1,9 +1,10 @@
-import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { requireRole } from "@/lib/auth";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { PageHeader } from "@/components/portal/PageHeader";
 import { UploadPaperForm } from "./upload-paper-form";
+import { FilteredListBackLink } from "@/components/portal/list-filters";
+import { LIST_FILTER_KEYS } from "@/lib/portal-list-filters";
 
 export const metadata = { title: "رفع ورقة" };
 
@@ -25,13 +26,14 @@ export default async function NewPaperPage() {
 
   return (
     <div className="max-w-2xl">
-      <Link
-        href="/portal/papers"
+      <FilteredListBackLink
+        path="/portal/papers"
+        keys={LIST_FILTER_KEYS.papers}
         className="inline-flex items-center gap-1 text-sm text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 mb-3"
       >
         <ArrowRight className="w-4 h-4" />
         العودة إلى الأوراق
-      </Link>
+      </FilteredListBackLink>
       <PageHeader
         title="رفع ورقة جديدة"
         description="ارفع ملف PDF أو صورة. يتم استخراج النصّ تلقائياً لتمكين البحث."

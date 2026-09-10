@@ -1,9 +1,10 @@
 "use client";
 
 import { useActionState } from "react";
-import Link from "next/link";
 import { createMapAction, updateMapAction } from "@/app/portal/maps/actions";
 import type { MapLink } from "@/types/db";
+import { FilteredListBackLink } from "@/components/portal/list-filters";
+import { LIST_FILTER_KEYS } from "@/lib/portal-list-filters";
 
 type ProjectOption = { id: string; name: string };
 type State = { error?: string; ok?: boolean };
@@ -50,9 +51,9 @@ export function MapForm({ map, projects }: { map?: MapLink; projects: ProjectOpt
         <button type="submit" disabled={isPending} className="flex-1 py-2.5 bg-primary-600 text-white rounded-xl font-semibold text-sm hover:bg-primary-700 disabled:opacity-60 transition-colors">
           {isPending ? "جارٍ الحفظ..." : map ? "حفظ التعديلات" : "إضافة الخريطة"}
         </button>
-        <Link href="/portal/maps" className="flex-1 py-2.5 bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 rounded-xl font-semibold text-sm text-center hover:bg-gray-200 dark:hover:bg-gray-700">
+        <FilteredListBackLink path="/portal/maps" keys={LIST_FILTER_KEYS.maps} className="flex-1 py-2.5 bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 rounded-xl font-semibold text-sm text-center hover:bg-gray-200 dark:hover:bg-gray-700">
           إلغاء
-        </Link>
+        </FilteredListBackLink>
       </div>
     </form>
   );

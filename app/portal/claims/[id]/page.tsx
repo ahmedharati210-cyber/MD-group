@@ -5,6 +5,8 @@ import { requireRole } from "@/lib/auth";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatDate } from "@/lib/utils";
 import { DeleteClaimButton } from "@/components/claims/DeleteClaimButton";
+import { FilteredListBackLink } from "@/components/portal/list-filters";
+import { LIST_FILTER_KEYS } from "@/lib/portal-list-filters";
 
 export const metadata = { title: "تفاصيل المطالبة" };
 
@@ -43,13 +45,14 @@ export default async function ClaimDetailPage({
   return (
     <div className="max-w-2xl">
       {/* Back */}
-      <Link
-        href="/portal/claims"
+      <FilteredListBackLink
+        path="/portal/claims"
+        keys={LIST_FILTER_KEYS.claims}
         className="inline-flex items-center gap-1.5 text-sm text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 mb-6"
       >
         <ArrowRight className="w-4 h-4" />
         العودة إلى المطالبات
-      </Link>
+      </FilteredListBackLink>
 
       {/* Card */}
       <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 shadow-xs overflow-hidden">

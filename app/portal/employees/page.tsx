@@ -1,16 +1,16 @@
 import Link from "next/link";
 import { Users, Plus, Building2 } from "lucide-react";
-import { PortalLink } from "@/components/portal/PortalLink";
+import {
+  FilteredListLeaveLink,
+  PersistListFiltersForm,
+  RestoreListFilters,
+} from "@/components/portal/list-filters";
 import { requireRole } from "@/lib/auth";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { PageHeader } from "@/components/portal/PageHeader";
 import { EmptyState } from "@/components/portal/EmptyState";
 import { Pagination } from "@/components/portal/Pagination";
 import { formatDate } from "@/lib/utils";
-import {
-  PersistListFiltersForm,
-  RestoreListFilters,
-} from "@/components/portal/list-filters";
 import { LIST_FILTER_KEYS } from "@/lib/portal-list-filters";
 import { EmployeesExportDialog } from "./employees-export-dialog";
 
@@ -125,9 +125,11 @@ export default async function EmployeesPage({
                 }
               ).companies;
               return (
-                <PortalLink
+                <FilteredListLeaveLink
                   key={e.id}
                   href={`/portal/employees/${e.id}`}
+                  path="/portal/employees"
+                  keys={LIST_FILTER_KEYS.employees}
                   className="block bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-4 shadow-xs hover:shadow-md transition-shadow"
                 >
                   <div className="flex items-start justify-between gap-3 mb-2">
@@ -171,7 +173,7 @@ export default async function EmployeesPage({
                       {formatDate(e.hired_at) || "—"}
                     </div>
                   </div>
-                </PortalLink>
+                </FilteredListLeaveLink>
               );
             })}
           </div>
@@ -202,12 +204,14 @@ export default async function EmployeesPage({
                         className="hover:bg-gray-50 dark:hover:bg-gray-800/40 transition-colors"
                       >
                         <td className="px-5 py-3">
-                          <PortalLink
+                          <FilteredListLeaveLink
                             href={`/portal/employees/${e.id}`}
+                            path="/portal/employees"
+                            keys={LIST_FILTER_KEYS.employees}
                             className="font-semibold text-gray-900 dark:text-gray-100 hover:text-primary-700 dark:hover:text-primary-400"
                           >
                             {e.full_name}
-                          </PortalLink>
+                          </FilteredListLeaveLink>
                           <div className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
                             {e.role === "md_admin"
                               ? "مدير MD Group"

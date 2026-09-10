@@ -1,10 +1,11 @@
 import { notFound } from "next/navigation";
-import Link from "next/link";
 import { FileBarChart2, CalendarDays, MapPin, User, Package, StickyNote, ArrowRight, Clock } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatTime } from "@/lib/utils";
 import { DeleteReportButton } from "@/components/reports/DeleteReportButton";
+import { FilteredListBackLink } from "@/components/portal/list-filters";
+import { LIST_FILTER_KEYS } from "@/lib/portal-list-filters";
 
 export default async function ReportDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -29,9 +30,9 @@ export default async function ReportDetailPage({ params }: { params: Promise<{ i
   return (
     <div className="max-w-2xl">
       <div className="flex items-center gap-2 mb-6">
-        <Link href="/portal/reports" className="flex items-center gap-1.5 text-sm text-gray-500 dark:text-gray-400 hover:text-primary-600 dark:hover:text-primary-400">
+        <FilteredListBackLink path="/portal/reports" keys={LIST_FILTER_KEYS.reports} className="flex items-center gap-1.5 text-sm text-gray-500 dark:text-gray-400 hover:text-primary-600 dark:hover:text-primary-400">
           <ArrowRight className="w-4 h-4" /> التقارير
-        </Link>
+        </FilteredListBackLink>
       </div>
 
       <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 shadow-xs overflow-hidden">
