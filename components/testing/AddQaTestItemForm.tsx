@@ -1,9 +1,10 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Plus, Minus, FlaskConical, ListTodo } from "lucide-react";
 import { createQaTestItemAction } from "@/app/portal/testing/actions";
 import { QaScreenshotGallery } from "@/components/testing/QaScreenshotGallery";
+import { usePreservedFormAction } from "@/lib/hooks/use-preserved-form-action";
 
 type State = { error?: string; ok?: boolean; itemIds?: string[] };
 const init: State = {};
@@ -21,7 +22,7 @@ export function AddQaTestItemForm({
   onCancel: () => void;
 }) {
   const action = createQaTestItemAction.bind(null, sectionId, projectId);
-  const [state, formAction, isPending] = useActionState(action, init);
+  const [state, onSubmit, isPending] = usePreservedFormAction(action, init);
   const formRef = useRef<HTMLFormElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const firstTitleRef = useRef<HTMLInputElement>(null);
@@ -84,7 +85,7 @@ export function AddQaTestItemForm({
     <div ref={rootRef}>
     <form
       ref={formRef}
-      action={formAction}
+      onSubmit={onSubmit}
       onKeyDown={(e) => {
         if (e.key === "Escape") {
           e.preventDefault();

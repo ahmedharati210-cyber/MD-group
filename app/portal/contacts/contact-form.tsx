@@ -1,9 +1,9 @@
 "use client";
 
-import { useActionState, useState } from "react";
-import { useFormStatus } from "react-dom";
+import { useState } from "react";
 import { CircleAlert, Loader2, Save } from "lucide-react";
 import type { ActionState } from "./actions";
+import { usePreservedFormAction } from "@/lib/hooks/use-preserved-form-action";
 import type { Contact } from "@/types/db";
 
 type Company = { id: string; name_ar: string };
@@ -18,8 +18,7 @@ type Action = (
   formData: FormData,
 ) => Promise<ActionState>;
 
-function Submit({ label }: { label: string }) {
-  const { pending } = useFormStatus();
+function Submit({ label, pending }: { label: string; pending: boolean }) {
   return (
     <button
       type="submit"
@@ -62,7 +61,7 @@ export function ContactForm({
   showTradeCategory = false,
   constructionCompanyIds = [],
 }: Props) {
-  const [state, formAction] = useActionState<ActionState, FormData>(
+  const [state, onSubmit, pending] = usePreservedFormAction<ActionState>(
     action,
     {},
   );
@@ -73,7 +72,7 @@ export function ContactForm({
     (!!selectedCompanyId && constructionCompanyIds.includes(selectedCompanyId));
 
   return (
-    <form action={formAction} className="space-y-5">
+    <form onSubmit={onSubmit} className="space-y-5">
       {initial?.id ? (
         <input type="hidden" name="id" value={initial.id} />
       ) : null}
@@ -159,7 +158,7 @@ export function ContactForm({
         </div>
       </div>
 
-      <Submit label={submitLabel} />
+      <Submit label={submitLabel} pending={pending} />
     </form>
   );
 }

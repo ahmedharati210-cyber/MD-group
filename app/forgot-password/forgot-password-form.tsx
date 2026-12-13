@@ -1,14 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
-import { useFormStatus } from "react-dom";
+import { usePreservedFormAction } from "@/lib/hooks/use-preserved-form-action";
 import { CircleAlert, CircleCheckBig, ArrowRight, Loader2, Mail } from "lucide-react";
 import { forgotPasswordAction, type ForgotPasswordState } from "./actions";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 
-function Submit() {
-  const { pending } = useFormStatus();
+function Submit({ pending }: { pending: boolean }) {
   return (
     <button
       type="submit"
@@ -28,7 +26,7 @@ function Submit() {
 }
 
 export function ForgotPasswordForm() {
-  const [state, formAction] = useActionState<ForgotPasswordState, FormData>(
+  const [state, onSubmit, pending] = usePreservedFormAction<ForgotPasswordState>(
     forgotPasswordAction,
     {},
   );
@@ -73,7 +71,7 @@ export function ForgotPasswordForm() {
               </Link>
             </div>
           ) : (
-            <form action={formAction} className="space-y-5">
+            <form onSubmit={onSubmit} className="space-y-5">
               {state?.error ? (
                 <div className="flex items-start gap-3 p-4 bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 rounded-xl">
                   <CircleAlert className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
@@ -99,7 +97,7 @@ export function ForgotPasswordForm() {
                 </div>
               </div>
 
-              <Submit />
+              <Submit pending={pending} />
 
               <div className="text-center">
                 <Link href="/login" className="text-sm text-gray-500 dark:text-gray-400 hover:text-primary-600 dark:hover:text-primary-400">

@@ -1,9 +1,10 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Pencil, X } from "lucide-react";
 import toast from "react-hot-toast";
 import { updateQaSectionAction } from "@/app/portal/testing/actions";
+import { usePreservedFormAction } from "@/lib/hooks/use-preserved-form-action";
 
 type State = { error?: string; ok?: boolean };
 const init: State = {};
@@ -19,7 +20,7 @@ export function EditQaSectionButton({
 }) {
   const [open, setOpen] = useState(false);
   const action = updateQaSectionAction.bind(null, sectionId, projectId);
-  const [state, formAction, isPending] = useActionState(action, init);
+  const [state, onSubmit, isPending] = usePreservedFormAction(action, init);
 
   useEffect(() => {
     if (state?.ok) {
@@ -44,7 +45,7 @@ export function EditQaSectionButton({
 
   return (
     <form
-      action={formAction}
+      onSubmit={onSubmit}
       className="flex items-center gap-1.5 flex-wrap flex-1 min-w-0"
     >
       {state?.error ? (

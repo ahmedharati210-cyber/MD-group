@@ -1,13 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
-import { useFormStatus } from "react-dom";
+import { useEffect, useRef } from "react";
 import { CircleAlert, Loader2, Mail, Lock } from "lucide-react";
+import { usePreservedFormAction } from "@/lib/hooks/use-preserved-form-action";
 import { loginAction, type LoginState } from "./actions";
 
-function SubmitButton() {
-  const { pending } = useFormStatus();
+function SubmitButton({ pending }: { pending: boolean }) {
   return (
     <button
       type="submit"
@@ -27,13 +26,21 @@ function SubmitButton() {
 }
 
 export function LoginForm({ redirectTo }: { redirectTo?: string }) {
-  const [state, formAction] = useActionState<LoginState, FormData>(
+  const [state, onSubmit, pending] = usePreservedFormAction<LoginState>(
     loginAction,
     {},
   );
+  const passwordRef = useRef<HTMLInputElement>(null);
+
+  // Keep the email on error, but clear the password so the user re-enters it.
+  useEffect(() => {
+    if (state?.error && passwordRef.current) {
+      passwordRef.current.value = "";
+    }
+  }, [state]);
 
   return (
-    <form action={formAction} className="space-y-5">
+    <form onSubmit={onSubmit} className="space-y-5">
       {redirectTo ? (
         <input type="hidden" name="redirectTo" value={redirectTo} />
       ) : null}
@@ -84,6 +91,7 @@ export function LoginForm({ redirectTo }: { redirectTo?: string }) {
         <div className="relative">
           <Lock className="absolute right-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400 dark:text-gray-500 pointer-events-none" />
           <input
+            ref={passwordRef}
             id="password"
             name="password"
             type="password"
@@ -95,7 +103,7 @@ export function LoginForm({ redirectTo }: { redirectTo?: string }) {
         </div>
       </div>
 
-      <SubmitButton />
+      <SubmitButton pending={pending} />
     </form>
   );
 }

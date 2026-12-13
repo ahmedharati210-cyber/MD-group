@@ -1,25 +1,27 @@
 "use client";
 
-import { useActionState, useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { Plus } from "lucide-react";
 import { createQaSectionAction } from "@/app/portal/testing/actions";
+import { usePreservedFormAction } from "@/lib/hooks/use-preserved-form-action";
 
 type State = { error?: string; ok?: boolean };
 const init: State = {};
 
 export function AddQaSectionForm({ projectId }: { projectId: string }) {
   const action = createQaSectionAction.bind(null, projectId);
-  const [state, formAction, isPending] = useActionState(action, init);
+  const [state, onSubmit, isPending] = usePreservedFormAction(action, init);
   const formRef = useRef<HTMLFormElement>(null);
 
+  // Depend on `state` (not `state?.ok`) so every successful submit resets the form.
   useEffect(() => {
     if (state?.ok) formRef.current?.reset();
-  }, [state?.ok]);
+  }, [state]);
 
   return (
     <form
       ref={formRef}
-      action={formAction}
+      onSubmit={onSubmit}
       className="flex flex-wrap gap-2 items-center"
     >
       {state?.error ? (

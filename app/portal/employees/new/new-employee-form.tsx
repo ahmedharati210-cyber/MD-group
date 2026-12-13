@@ -1,15 +1,13 @@
 "use client";
 
-import { useActionState } from "react";
-import { useFormStatus } from "react-dom";
-import { CircleAlert, Loader2, User, Briefcase, FileText, Phone } from "lucide-react";
-import { createEmployeeAction, type ActionState } from "../actions";
+import { CircleAlert, Loader2, User, Briefcase, FileText, Phone, StickyNote } from "lucide-react";
+import { createEmployeeAction } from "../actions";
+import { usePreservedFormAction } from "@/lib/hooks/use-preserved-form-action";
 import type { UserRole } from "@/types/db";
 
 type Company = { id: string; name_ar: string };
 
-function Submit() {
-  const { pending } = useFormStatus();
+function SubmitButton({ pending }: { pending: boolean }) {
   return (
     <button
       type="submit"
@@ -31,11 +29,12 @@ function Submit() {
 type Props = {
   companies: Company[];
   currentRole: UserRole;
+  /** Manager: their own company. MD admin: the active shell company (may be null). */
   currentCompanyId: string | null;
 };
 
 const inputClasses =
-  "w-full px-3 py-2.5 border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 placeholder:text-gray-400 dark:placeholder:text-gray-500 rounded-xl focus:border-primary-500 focus:ring-4 focus:ring-primary-500/10 outline-hidden";
+  "w-full px-3 py-2.5 border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 placeholder:text-gray-400 dark:placeholder:text-gray-500 rounded-xl focus:border-primary-500 focus:ring-4 focus:ring-primary-500/10 outline-hidden disabled:bg-gray-50 dark:disabled:bg-gray-900";
 const labelClasses =
   "block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1.5";
 const sectionClasses =
@@ -65,27 +64,35 @@ function Field({
   );
 }
 
-function Input(props: React.InputHTMLAttributes<HTMLInputElement>) {
-  return <input {...props} className={inputClasses} />;
-}
-
+/**
+ * Add-employee form. Submits through `usePreservedFormAction`, so the values
+ * the admin typed survive a validation error. Browser autofill is disabled so
+ * the admin's own saved login is not pasted into the new employee's fields.
+ */
 export function NewEmployeeForm({
   companies,
   currentRole,
   currentCompanyId,
 }: Props) {
-  const [state, action] = useActionState<ActionState, FormData>(
+  const [state, onSubmit, pending] = usePreservedFormAction<{ error?: string }>(
     createEmployeeAction,
     {},
   );
 
   const isManager = currentRole === "company_manager";
-  const lockedCompanyId = isManager ? (currentCompanyId ?? "") : "";
+  const visibleCompanies = isManager
+    ? companies.filter((c) => c.id === currentCompanyId)
+    : companies;
+  const lockedCompanyName =
+    companies.find((c) => c.id === currentCompanyId)?.name_ar ?? "—";
 
   return (
-    <form action={action} className="space-y-5">
+    <form onSubmit={onSubmit} autoComplete="off" className="space-y-5">
       {state?.error ? (
-        <div className="flex items-start gap-3 p-4 bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 rounded-xl">
+        <div
+          role="alert"
+          className="flex items-start gap-3 p-4 bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 rounded-xl"
+        >
           <CircleAlert className="w-5 h-5 text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
           <p className="text-sm text-red-700 dark:text-red-300">{state.error}</p>
         </div>
@@ -99,19 +106,36 @@ export function NewEmployeeForm({
         </h2>
         <div className="grid sm:grid-cols-2 gap-4">
           <Field label="الاسم الكامل" span2>
-            <Input name="full_name" required />
+            <input
+              name="full_name"
+              required
+              autoComplete="off"
+              className={inputClasses}
+            />
           </Field>
           <Field
             label="البريد الإلكتروني"
             hint="اختياري — سيُولَّد تلقائياً إذا تُرك فارغاً"
           >
-            <Input name="email" type="email" />
+            <input
+              name="email"
+              type="email"
+              autoComplete="off"
+              spellCheck={false}
+              dir="ltr"
+              className={inputClasses}
+            />
           </Field>
           <Field
             label="كلمة المرور المبدئية"
             hint="اختياري — سيُولَّد تلقائياً إذا تُرك فارغاً (8 أحرف على الأقل إذا أدخلتها)"
           >
-            <Input name="password" type="password" />
+            <input
+              name="password"
+              type="password"
+              autoComplete="new-password"
+              className={inputClasses}
+            />
           </Field>
         </div>
       </section>
@@ -124,10 +148,10 @@ export function NewEmployeeForm({
         </h2>
         <div className="grid sm:grid-cols-2 gap-4">
           <Field label="رقم الهاتف">
-            <Input name="phone" type="tel" dir="ltr" />
+            <input name="phone" type="tel" dir="ltr" autoComplete="off" className={inputClasses} />
           </Field>
           <Field label="تاريخ الميلاد">
-            <Input name="date_of_birth" type="date" />
+            <input name="date_of_birth" type="date" className={inputClasses} />
           </Field>
           <Field label="الجنس">
             <select name="gender" className={inputClasses}>
@@ -137,7 +161,7 @@ export function NewEmployeeForm({
             </select>
           </Field>
           <Field label="الجنسية">
-            <Input name="nationality" />
+            <input name="nationality" className={inputClasses} />
           </Field>
           <Field label="فصيلة الدم">
             <select name="blood_type" className={inputClasses}>
@@ -159,7 +183,7 @@ export function NewEmployeeForm({
             </select>
           </Field>
           <Field label="العنوان" span2>
-            <Input name="address" />
+            <input name="address" className={inputClasses} />
           </Field>
         </div>
       </section>
@@ -172,16 +196,16 @@ export function NewEmployeeForm({
         </h2>
         <div className="grid sm:grid-cols-2 gap-4">
           <Field label="المسمى الوظيفي">
-            <Input name="job_title" placeholder="محاسب، مهندس..." />
+            <input name="job_title" placeholder="محاسب، مهندس..." className={inputClasses} />
           </Field>
           <Field label="الفرع / القسم">
-            <Input name="department" />
+            <input name="department" className={inputClasses} />
           </Field>
           <Field label="رقم الموظف (خارجي) / البصمة">
-            <Input name="external_employee_number" dir="ltr" />
+            <input name="external_employee_number" dir="ltr" autoComplete="off" className={inputClasses} />
           </Field>
           <Field label="تاريخ التوظيف">
-            <Input name="hired_at" type="date" />
+            <input name="hired_at" type="date" className={inputClasses} />
           </Field>
           <Field label="نوع العقد">
             <select name="contract_type" className={inputClasses}>
@@ -193,26 +217,45 @@ export function NewEmployeeForm({
             </select>
           </Field>
           <Field label="تاريخ انتهاء العقد">
-            <Input name="contract_end_date" type="date" />
+            <input name="contract_end_date" type="date" className={inputClasses} />
           </Field>
 
-          <div>
-            <label className={labelClasses}>الشركة</label>
-            <select
-              name="company_id"
-              required
-              disabled={isManager}
-              defaultValue={lockedCompanyId || undefined}
-              className={`${inputClasses} disabled:bg-gray-50 dark:disabled:bg-gray-900`}
-            >
-              <option value="">اختر الشركة</option>
-              {companies.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name_ar}
+          {isManager ? (
+            <div>
+              <span className={labelClasses}>الشركة</span>
+              <input
+                type="text"
+                value={lockedCompanyName}
+                disabled
+                readOnly
+                className={inputClasses}
+              />
+              {/* Disabled selects are not submitted; the server ignores this value for managers anyway. */}
+              <input type="hidden" name="company_id" value={currentCompanyId ?? ""} />
+            </div>
+          ) : (
+            <div>
+              <label htmlFor="company_id" className={labelClasses}>
+                الشركة
+              </label>
+              <select
+                id="company_id"
+                name="company_id"
+                required
+                defaultValue={currentCompanyId ?? ""}
+                className={inputClasses}
+              >
+                <option value="" disabled>
+                  اختر الشركة
                 </option>
-              ))}
-            </select>
-          </div>
+                {visibleCompanies.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name_ar}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
 
           {!isManager ? (
             <div>
@@ -236,10 +279,10 @@ export function NewEmployeeForm({
         </h2>
         <div className="grid sm:grid-cols-2 gap-4">
           <Field label="الرقم الوطني">
-            <Input name="national_id" dir="ltr" />
+            <input name="national_id" dir="ltr" autoComplete="off" className={inputClasses} />
           </Field>
           <Field label="رقم جواز السفر">
-            <Input name="passport_number" dir="ltr" />
+            <input name="passport_number" dir="ltr" autoComplete="off" className={inputClasses} />
           </Field>
         </div>
       </section>
@@ -252,22 +295,37 @@ export function NewEmployeeForm({
         </h2>
         <div className="grid sm:grid-cols-2 gap-4">
           <Field label="الاسم">
-            <Input name="emergency_contact_name" />
+            <input name="emergency_contact_name" autoComplete="off" className={inputClasses} />
           </Field>
           <Field label="رقم الهاتف">
-            <Input name="emergency_contact_phone" type="tel" dir="ltr" />
+            <input name="emergency_contact_phone" type="tel" dir="ltr" autoComplete="off" className={inputClasses} />
           </Field>
           <Field label="صلة القرابة">
-            <Input
+            <input
               name="emergency_contact_relationship"
               placeholder="مثال: زوجة، أخ، والد"
+              className={inputClasses}
             />
           </Field>
         </div>
       </section>
 
+      {/* ── HR Notes (internal) ───────────────────────────────── */}
+      <section className={sectionClasses}>
+        <h2 className={sectionTitleClasses}>
+          <StickyNote className="w-4 h-4" />
+          ملاحظات HR (داخلية)
+        </h2>
+        <textarea
+          name="hr_notes"
+          rows={4}
+          placeholder="ملاحظات خاصة بالـ HR — غير مرئية للموظف"
+          className={`${inputClasses} resize-none`}
+        />
+      </section>
+
       <div className="pt-2">
-        <Submit />
+        <SubmitButton pending={pending} />
       </div>
     </form>
   );

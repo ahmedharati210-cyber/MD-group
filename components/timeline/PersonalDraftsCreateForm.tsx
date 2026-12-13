@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
 import toast from "react-hot-toast";
@@ -8,6 +8,7 @@ import {
   createDraftAction,
   type DraftActionState,
 } from "@/app/portal/timeline/drafts/actions";
+import { usePreservedFormAction } from "@/lib/hooks/use-preserved-form-action";
 
 type Category = { id: string; name: string };
 type ProjectOption = { id: string; name: string; categories: Category[] };
@@ -19,9 +20,15 @@ const inputCls =
 
 export function PersonalDraftsCreateForm({ projects }: { projects: ProjectOption[] }) {
   const router = useRouter();
-  const [state, formAction, isPending] = useActionState(createDraftAction, init);
+  const [state, onSubmit, isPending] = usePreservedFormAction<DraftActionState>(createDraftAction, init);
+  const formRef = useRef<HTMLFormElement>(null);
   const [projectId, setProjectId] = useState(projects[0]?.id ?? "");
   const [bodyKey, setBodyKey] = useState(0);
+
+  // Clear the inputs only on success; keep typed values on error.
+  useEffect(() => {
+    if (state?.ok) formRef.current?.reset();
+  }, [state]);
 
   const categories = useMemo(() => {
     const p = projects.find((x) => x.id === projectId);
@@ -44,7 +51,7 @@ export function PersonalDraftsCreateForm({ projects }: { projects: ProjectOption
   }
 
   return (
-    <form action={formAction} className="space-y-4 rounded-2xl border border-gray-200 dark:border-gray-800 bg-gray-50/80 dark:bg-gray-900/40 p-5">
+    <form ref={formRef} onSubmit={onSubmit} className="space-y-4 rounded-2xl border border-gray-200 dark:border-gray-800 bg-gray-50/80 dark:bg-gray-900/40 p-5">
       <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-50 flex items-center gap-2">
         <Plus className="w-5 h-5 text-primary-600" />
         مسودة جديدة

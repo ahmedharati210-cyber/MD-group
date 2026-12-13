@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Pencil, X } from "lucide-react";
 import toast from "react-hot-toast";
 import { updateQaTestItemAction } from "@/app/portal/testing/actions";
@@ -8,6 +8,7 @@ import {
   QaScreenshotGallery,
   type QaScreenshotMeta,
 } from "@/components/testing/QaScreenshotGallery";
+import { usePreservedFormAction } from "@/lib/hooks/use-preserved-form-action";
 import type { QaItemKind } from "@/types/db";
 
 type State = { error?: string; ok?: boolean };
@@ -58,7 +59,7 @@ export function EditQaTestItemForm({
   onClose: () => void;
 }) {
   const action = updateQaTestItemAction.bind(null, itemId, projectId);
-  const [state, formAction, isPending] = useActionState(action, init);
+  const [state, onSubmit, isPending] = usePreservedFormAction(action, init);
   const [kind, setKind] = useState<QaItemKind>(itemKind);
 
   useEffect(() => {
@@ -70,7 +71,7 @@ export function EditQaTestItemForm({
 
   return (
     <form
-      action={formAction}
+      onSubmit={onSubmit}
       className="mt-2 space-y-2 border border-teal-200 dark:border-teal-800 rounded-lg p-3 bg-teal-50/40 dark:bg-teal-900/10"
     >
       {state?.error ? (

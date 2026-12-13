@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useRef, useState } from "react";
+import { useRef, useState } from "react";
+import { usePreservedFormAction } from "@/lib/hooks/use-preserved-form-action";
 import { Pencil, X, Check, ChevronDown, KeyRound, Mail } from "lucide-react";
 import toast from "react-hot-toast";
 import { editProfileAction, updateUserAuthAction } from "./actions";
@@ -54,7 +55,7 @@ export function UserEditForm({
   const formRef = useRef<HTMLFormElement>(null);
   const authFormRef = useRef<HTMLFormElement>(null);
 
-  const [state, formAction, isPending] = useActionState(
+  const [state, onSubmit, isPending] = usePreservedFormAction<State>(
     async (_prev: State, fd: FormData) => {
       const res = await editProfileAction(_prev, fd);
       if (res.ok) {
@@ -68,7 +69,7 @@ export function UserEditForm({
     init,
   );
 
-  const [authState, authFormAction, isAuthPending] = useActionState(
+  const [authState, onAuthSubmit, isAuthPending] = usePreservedFormAction<State>(
     async (_prev: State, fd: FormData) => {
       const res = await updateUserAuthAction(_prev, fd);
       if (res.ok) {
@@ -110,7 +111,7 @@ export function UserEditForm({
   return (
     <div className="mt-1 space-y-2">
       {/* Profile edit form */}
-      <form ref={formRef} action={formAction}>
+      <form ref={formRef} onSubmit={onSubmit}>
         <input type="hidden" name="profile_id" value={profile.id} />
 
         {state?.error ? (
@@ -241,7 +242,7 @@ export function UserEditForm({
         </button>
 
         {showAuth ? (
-          <form ref={authFormRef} action={authFormAction} className="p-3 bg-gray-50 dark:bg-gray-800/60 border-t border-gray-200 dark:border-gray-700 space-y-2.5">
+          <form ref={authFormRef} onSubmit={onAuthSubmit} className="p-3 bg-gray-50 dark:bg-gray-800/60 border-t border-gray-200 dark:border-gray-700 space-y-2.5">
             <input type="hidden" name="auth_profile_id" value={profile.id} />
 
             {authState?.error ? (
@@ -277,7 +278,7 @@ export function UserEditForm({
                 type="password"
                 name="new_password"
                 placeholder="اتركها فارغة إن لم تريد التغيير"
-                minLength={6}
+                minLength={8}
                 className={inputCls}
               />
             </div>

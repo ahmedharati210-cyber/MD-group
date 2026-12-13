@@ -1,10 +1,11 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Pencil, X, Check, Loader2 } from "lucide-react";
 import toast from "react-hot-toast";
 import { updateTaskAction } from "@/app/portal/timeline/actions";
 import type { ActionState } from "@/app/portal/timeline/actions";
+import { usePreservedFormAction } from "@/lib/hooks/use-preserved-form-action";
 
 type Engineer = { id: string; full_name: string };
 
@@ -43,7 +44,8 @@ export function EditTaskButton({
   const dialogRef = useRef<HTMLDivElement>(null);
 
   const boundAction = updateTaskAction.bind(null, taskId, projectId);
-  const [state, formAction, isPending] = useActionState<ActionState | undefined, FormData>(
+  // Errors keep the typed values; the dialog closes only on success.
+  const [state, onSubmit, isPending] = usePreservedFormAction<ActionState | undefined>(
     boundAction,
     undefined,
   );
@@ -114,7 +116,7 @@ export function EditTaskButton({
             </div>
 
             {/* Form */}
-            <form action={formAction} className="p-5 space-y-4">
+            <form onSubmit={onSubmit} className="p-5 space-y-4">
               {state?.error ? (
                 <p className="text-sm text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20 px-3 py-2 rounded-lg">
                   {state.error}

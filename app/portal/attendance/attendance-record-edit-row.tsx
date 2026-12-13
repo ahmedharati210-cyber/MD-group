@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { usePreservedFormAction } from "@/lib/hooks/use-preserved-form-action";
 import toast from "react-hot-toast";
 import type { AttendanceMonthlyRecord, AttendancePerson, AttendanceShift } from "@/types/db";
 import { hasOnePunch } from "@/lib/attendance/calendar-shared";
@@ -23,7 +24,7 @@ import {
   DayStatusSelectWithWarning,
   LeaveTypeSelectWithWarning,
 } from "./leave-type-select-with-warning";
-import { restoreScrollY, withPreservedScroll } from "./preserve-scroll";
+import { preserveScrollAround, restoreScrollY } from "./preserve-scroll";
 
 function useSaveSuccessToast(state: ActionState | undefined) {
   useEffect(() => {
@@ -33,6 +34,26 @@ function useSaveSuccessToast(state: ActionState | undefined) {
     if (state.warning) toast(state.warning, { icon: "⚠️" });
     restoreScrollY();
   }, [state]);
+}
+
+type AttendanceAction = (
+  prev: ActionState | undefined,
+  formData: FormData,
+) => Promise<ActionState>;
+
+/**
+ * Hook-based equivalent of `withPreservedScroll`. The hook dispatches
+ * `(prev, formData)` and needs the action's promise back, so capture the
+ * scroll position around the dispatch and return the result.
+ */
+function withPreservedScrollAction(action: AttendanceAction): AttendanceAction {
+  return (prev, formData) => {
+    let result!: Promise<ActionState>;
+    preserveScrollAround(() => {
+      result = action(prev, formData);
+    });
+    return result;
+  };
 }
 
 function ManagementPassToggles({
@@ -284,11 +305,16 @@ export function AttendanceCreateLeaveForm({
   compact = false,
   defaultStatus = HOLIDAY_LEAVE_TYPE,
 }: CreateLeaveFormProps) {
-  const [state, action, pending] = useActionState<ActionState | undefined, FormData>(
-    createLeaveRecordAction,
+  const [state, onSubmit, pending] = usePreservedFormAction<ActionState | undefined>(
+    withPreservedScrollAction(createLeaveRecordAction),
     undefined,
   );
+  const formRef = useRef<HTMLFormElement>(null);
   useSaveSuccessToast(state);
+  // Clear fields only after a successful create; keep typed values on error.
+  useEffect(() => {
+    if (state?.ok) formRef.current?.reset();
+  }, [state]);
 
   const statusSelect = (
     <LeaveTypeSelectWithWarning
@@ -300,7 +326,7 @@ export function AttendanceCreateLeaveForm({
   );
 
   return (
-    <form action={withPreservedScroll(action)} className={compact ? "md:contents" : undefined}>
+    <form ref={formRef} onSubmit={onSubmit} className={compact ? "md:contents" : undefined}>
       <input type="hidden" name="attendance_person_id" value={person.id} />
       <input type="hidden" name="date" value={date} />
       <input type="hidden" name="company_id" value={companyId} />
@@ -396,17 +422,22 @@ export function AttendanceCreateLeaveTableRow({
   dayMeta: DayTableMeta;
   defaultStatus?: string;
 }) {
-  const [state, action, pending] = useActionState<ActionState | undefined, FormData>(
-    createLeaveRecordAction,
+  const [state, onSubmit, pending] = usePreservedFormAction<ActionState | undefined>(
+    withPreservedScrollAction(createLeaveRecordAction),
     undefined,
   );
+  const formRef = useRef<HTMLFormElement>(null);
   useSaveSuccessToast(state);
+  // Clear fields only after a successful create; keep typed values on error.
+  useEffect(() => {
+    if (state?.ok) formRef.current?.reset();
+  }, [state]);
 
   const cb = `${compactCellClass} ${dayMeta.rowClassName}`;
   const stickySave = `${cb} sticky left-[2.25rem] z-[5] bg-inherit`;
 
   return (
-    <form action={withPreservedScroll(action)} className={PERSON_MONTH_SUBGRID_ROW_CLASS}>
+    <form ref={formRef} onSubmit={onSubmit} className={PERSON_MONTH_SUBGRID_ROW_CLASS}>
       <input type="hidden" name="attendance_person_id" value={person.id} />
       <input type="hidden" name="date" value={date} />
       <input type="hidden" name="company_id" value={companyId} />
@@ -463,8 +494,8 @@ export function AttendanceRecordTableRow({
   isSuperAdmin: boolean;
   dayMeta: DayTableMeta;
 }) {
-  const [state, action, pending] = useActionState<ActionState | undefined, FormData>(
-    updateMonthlyRecordAction,
+  const [state, onSubmit, pending] = usePreservedFormAction<ActionState | undefined>(
+    withPreservedScrollAction(updateMonthlyRecordAction),
     undefined,
   );
   useSaveSuccessToast(state);
@@ -488,7 +519,7 @@ export function AttendanceRecordTableRow({
   const stickyDelete = `${cellBase} sticky left-0 z-[5] bg-inherit`;
 
   return (
-    <form action={withPreservedScroll(action)} className={PERSON_MONTH_SUBGRID_ROW_CLASS}>
+    <form onSubmit={onSubmit} className={PERSON_MONTH_SUBGRID_ROW_CLASS}>
       <div className={`${cellBase} text-xs text-gray-500 justify-center`}>
         <input type="hidden" name="id" value={record.id} />
         {dayMeta.index}
@@ -628,15 +659,21 @@ export function AttendanceCreateLeaveMobileCard({
   dayMeta: DayTableMeta;
   defaultStatus?: string;
 }) {
-  const [state, action, pending] = useActionState<ActionState | undefined, FormData>(
-    createLeaveRecordAction,
+  const [state, onSubmit, pending] = usePreservedFormAction<ActionState | undefined>(
+    withPreservedScrollAction(createLeaveRecordAction),
     undefined,
   );
+  const formRef = useRef<HTMLFormElement>(null);
   useSaveSuccessToast(state);
+  // Clear fields only after a successful create; keep typed values on error.
+  useEffect(() => {
+    if (state?.ok) formRef.current?.reset();
+  }, [state]);
 
   return (
     <form
-      action={withPreservedScroll(action)}
+      ref={formRef}
+      onSubmit={onSubmit}
       className={`${mobileCardClass} ${dayMeta.rowClassName}`}
     >
       <input type="hidden" name="attendance_person_id" value={person.id} />
@@ -690,8 +727,8 @@ export function AttendanceRecordMobileCard({
   isSuperAdmin: boolean;
   dayMeta: DayTableMeta;
 }) {
-  const [state, action, pending] = useActionState<ActionState | undefined, FormData>(
-    updateMonthlyRecordAction,
+  const [state, onSubmit, pending] = usePreservedFormAction<ActionState | undefined>(
+    withPreservedScrollAction(updateMonthlyRecordAction),
     undefined,
   );
   useSaveSuccessToast(state);
@@ -712,7 +749,7 @@ export function AttendanceRecordMobileCard({
 
   return (
     <form
-      action={withPreservedScroll(action)}
+      onSubmit={onSubmit}
       className={`${mobileCardClass} ${dayMeta.rowClassName}`}
     >
       <input type="hidden" name="id" value={record.id} />
@@ -837,8 +874,8 @@ export function AttendanceRecordEditRow({
   employeeName,
   externalNumber,
 }: RecordEditRowProps) {
-  const [state, action, pending] = useActionState<ActionState | undefined, FormData>(
-    updateMonthlyRecordAction,
+  const [state, onSubmit, pending] = usePreservedFormAction<ActionState | undefined>(
+    withPreservedScrollAction(updateMonthlyRecordAction),
     undefined,
   );
   useSaveSuccessToast(state);
@@ -869,7 +906,7 @@ export function AttendanceRecordEditRow({
           ) : null}
         </div>
       ) : null}
-      <form action={withPreservedScroll(action)} className="md:contents">
+      <form onSubmit={onSubmit} className="md:contents">
         <input type="hidden" name="id" value={record.id} />
         <div
           className={`hidden md:grid ${DAY_PANEL_SUBGRID_ROW_CLASS} md:px-4 md:pb-3 md:border-b md:border-gray-100 dark:md:border-gray-800`}

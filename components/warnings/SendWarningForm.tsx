@@ -1,10 +1,11 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Bell, Send, TriangleAlert } from "lucide-react";
 import toast from "react-hot-toast";
 import { sendWarningAction } from "@/app/portal/warnings/actions";
+import { usePreservedFormAction } from "@/lib/hooks/use-preserved-form-action";
 import { syncPortalAppBadge } from "@/lib/push/sync-app-badge";
 import { cn } from "@/lib/utils";
 import type { UserRole } from "@/types/db";
@@ -39,7 +40,7 @@ export function SendWarningForm({
   companies = [],
 }: Props) {
   const router = useRouter();
-  const [state, formAction, isPending] = useActionState(sendWarningAction, init);
+  const [state, onSubmit, isPending] = usePreservedFormAction(sendWarningAction, init);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [broadcastCompany, setBroadcastCompany] = useState("");
   const [kind, setKind] = useState<"warning" | "notification">("warning");
@@ -116,7 +117,7 @@ export function SendWarningForm({
   }
 
   return (
-    <form action={formAction} className="space-y-4">
+    <form onSubmit={onSubmit} className="space-y-4">
       {state?.ok ? (
         <div className="px-4 py-3 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-xl text-sm text-green-700 dark:text-green-300">
           تم الإرسال بنجاح. يمكنك إرسال رسالة جديدة أدناه.

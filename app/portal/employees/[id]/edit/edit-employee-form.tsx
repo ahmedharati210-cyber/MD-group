@@ -1,8 +1,10 @@
 "use client";
 
-import { useActionState, useState } from "react";
-import { Loader2, Save, User, Briefcase, FileText, Phone, StickyNote } from "lucide-react";
+import { useState } from "react";
+import { CircleAlert, Loader2, Save, User, Briefcase, FileText, Phone, StickyNote } from "lucide-react";
 import { updateEmployeeAction, type ActionState } from "../../actions";
+import { usePreservedFormAction } from "@/lib/hooks/use-preserved-form-action";
+import { buildEmployeeSnapshot } from "@/lib/employees/employee-update";
 import type { Profile, UserRole } from "@/types/db";
 
 type Company = { id: string; name_ar: string };
@@ -41,6 +43,19 @@ function Field({
   );
 }
 
+/** Human-readable role labels for the read-only owner view. */
+const ROLE_LABEL: Record<UserRole, string> = {
+  md_admin: "مدير MD Group",
+  company_manager: "مدير شركة",
+  employee: "موظف",
+  owner: "مالك (عرض فقط)",
+};
+
+/**
+ * Edit-employee form. Sends a hidden snapshot of the values it was rendered
+ * with, so the server saves only the fields the user changed and refuses to
+ * overwrite values another user changed in the meantime.
+ */
 export function EditEmployeeForm({
   profile,
   companies,
@@ -48,17 +63,21 @@ export function EditEmployeeForm({
   canChangeCompany,
   canSeeHrNotes,
 }: Props) {
+  const isOwnerTarget = profile.role === "owner";
   const [selectedRole, setSelectedRole] = useState<UserRole>(profile.role);
-  const isGroupWideRole = selectedRole === "md_admin";
+  const isGroupWideRole = selectedRole === "md_admin" || selectedRole === "owner";
 
-  const [state, formAction, pending] = useActionState<
-    ActionState | undefined,
-    FormData
-  >(updateEmployeeAction, undefined);
+  const [state, onSubmit, pending] = usePreservedFormAction<ActionState | undefined>(
+    updateEmployeeAction,
+    undefined,
+  );
+
+  const snapshotJson = JSON.stringify(buildEmployeeSnapshot(profile));
 
   return (
-    <form action={formAction} className="space-y-5">
+    <form onSubmit={onSubmit} className="space-y-5">
       <input type="hidden" name="id" value={profile.id} />
+      <input type="hidden" name="snapshot" value={snapshotJson} />
 
       {/* ── Basic Information ─────────────────────────────────── */}
       <section className={sectionClasses}>
@@ -220,14 +239,14 @@ export function EditEmployeeForm({
 
           {isGroupWideRole ? (
             <p className="sm:col-span-2 text-sm text-gray-500 dark:text-gray-400 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/60 px-3 py-2.5">
-              مدير MD Group لا يرتبط بشركة ثابتة — يتم اختيار الشركة النشطة من لوحة الشركات.
+              هذا الدور لا يرتبط بشركة ثابتة — يتم اختيار الشركة النشطة من لوحة الشركات.
             </p>
           ) : (
             <Field label="الشركة">
               <select
                 name="company_id"
-                defaultValue={profile.company_id ?? ""}
                 disabled={!canChangeCompany}
+                defaultValue={profile.company_id ?? ""}
                 className={inputClasses}
               >
                 <option value="">— بدون —</option>
@@ -240,19 +259,29 @@ export function EditEmployeeForm({
             </Field>
           )}
 
-          <Field label="الدور">
-            <select
-              name="role"
-              value={selectedRole}
-              onChange={(e) => setSelectedRole(e.target.value as UserRole)}
-              disabled={!canChangeRole}
-              className={inputClasses}
-            >
-              <option value="employee">موظف</option>
-              <option value="company_manager">مدير شركة</option>
-              <option value="md_admin">مدير MD Group</option>
-            </select>
-          </Field>
+          {isOwnerTarget ? (
+            // Owners are view-only. No role input is rendered, so the role is never
+            // submitted and cannot be rewritten by this form.
+            <Field label="الدور">
+              <p className={`${inputClasses} text-gray-600 dark:text-gray-300`}>
+                {ROLE_LABEL.owner}
+              </p>
+            </Field>
+          ) : (
+            <Field label="الدور">
+              <select
+                name="role"
+                value={selectedRole}
+                onChange={(e) => setSelectedRole(e.target.value as UserRole)}
+                disabled={!canChangeRole}
+                className={inputClasses}
+              >
+                <option value="employee">{ROLE_LABEL.employee}</option>
+                <option value="company_manager">{ROLE_LABEL.company_manager}</option>
+                <option value="md_admin">{ROLE_LABEL.md_admin}</option>
+              </select>
+            </Field>
+          )}
 
           <div className="sm:col-span-2">
             <label className="inline-flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
@@ -349,8 +378,9 @@ export function EditEmployeeForm({
       ) : null}
 
       {state?.error ? (
-        <div className="p-3 rounded-xl bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-300 text-sm">
-          {state.error}
+        <div role="alert" className="flex items-start gap-3 p-3 rounded-xl bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-300 text-sm">
+          <CircleAlert className="w-5 h-5 shrink-0 mt-0.5" />
+          <p>{state.error}</p>
         </div>
       ) : null}
 

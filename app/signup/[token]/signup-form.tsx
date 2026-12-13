@@ -1,8 +1,8 @@
 "use client";
 
-import { useActionState, useEffect } from "react";
-import { useFormStatus } from "react-dom";
+import { useEffect } from "react";
 import toast from "react-hot-toast";
+import { usePreservedFormAction } from "@/lib/hooks/use-preserved-form-action";
 import {
   CircleAlert,
   Loader2,
@@ -105,8 +105,13 @@ function inputClasses(appearance: SignupAppearance, iconPad?: boolean) {
   );
 }
 
-function SubmitButton({ appearance }: { appearance: SignupAppearance }) {
-  const { pending } = useFormStatus();
+function SubmitButton({
+  appearance,
+  pending,
+}: {
+  appearance: SignupAppearance;
+  pending: boolean;
+}) {
   return (
     <button
       type="submit"
@@ -139,7 +144,7 @@ export function EmployeeSignupForm({
   companyNameAr: string;
   appearance: SignupAppearance;
 }) {
-  const [state, formAction] = useActionState<SignupSubmitState, FormData>(
+  const [state, onSubmit, pending] = usePreservedFormAction<SignupSubmitState>(
     submitEmployeeSignupAction,
     {},
   );
@@ -204,7 +209,7 @@ export function EmployeeSignupForm({
   const iconMuted = dark ? "text-neutral-500" : "text-gray-400";
 
   return (
-    <form action={formAction} className="space-y-5" dir="rtl">
+    <form onSubmit={onSubmit} className="space-y-5" dir="rtl">
       <input type="hidden" name="token" value={token} />
 
       <div className="hidden" aria-hidden="true">
@@ -529,7 +534,7 @@ export function EmployeeSignupForm({
         </Field>
       </div>
 
-      <SubmitButton appearance={appearance} />
+      <SubmitButton appearance={appearance} pending={pending} />
 
 
     </form>

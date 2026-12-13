@@ -1,8 +1,8 @@
 "use client";
 
-import { useActionState } from "react";
 import { CircleCheck, CircleX } from "lucide-react";
 import { respondToRequestAction } from "@/app/portal/requests/actions";
+import { usePreservedFormAction } from "@/lib/hooks/use-preserved-form-action";
 
 type State = { error?: string; ok?: boolean };
 const init: State = {};
@@ -11,7 +11,7 @@ const inputCls = "w-full px-4 py-2.5 border border-gray-200 dark:border-gray-700
 
 export function RespondForm({ requestId }: { requestId: string }) {
   const boundAction = respondToRequestAction.bind(null, requestId);
-  const [state, formAction, isPending] = useActionState(boundAction, init);
+  const [state, onSubmit, isPending] = usePreservedFormAction<State>(boundAction, init);
 
   if (state?.ok) {
     return (
@@ -27,7 +27,7 @@ export function RespondForm({ requestId }: { requestId: string }) {
       {state?.error ? (
         <div className="mb-3 px-4 py-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-xl text-sm text-red-700 dark:text-red-300">{state.error}</div>
       ) : null}
-      <form action={formAction} className="space-y-3">
+      <form onSubmit={onSubmit} className="space-y-3">
         <textarea name="manager_response" rows={3} placeholder="ملاحظة (اختيارية)..." className={inputCls} />
         <div className="flex gap-3">
           <button

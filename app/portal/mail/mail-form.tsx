@@ -1,9 +1,8 @@
 "use client";
 
-import { useActionState } from "react";
-import { useFormStatus } from "react-dom";
 import { CircleAlert, Loader2, Save } from "lucide-react";
 import type { ActionState } from "./actions";
+import { usePreservedFormAction } from "@/lib/hooks/use-preserved-form-action";
 import type { Mail as MailRow } from "@/types/db";
 
 type Company = { id: string; name_ar: string };
@@ -19,8 +18,13 @@ type Action = (
   formData: FormData,
 ) => Promise<ActionState>;
 
-function Submit({ label = "حفظ" }: { label?: string }) {
-  const { pending } = useFormStatus();
+function Submit({
+  label = "حفظ",
+  pending,
+}: {
+  label?: string;
+  pending: boolean;
+}) {
   return (
     <button
       type="submit"
@@ -59,13 +63,13 @@ export function MailForm({
   initial,
   submitLabel,
 }: Props) {
-  const [state, formAction] = useActionState<ActionState, FormData>(
+  const [state, onSubmit, pending] = usePreservedFormAction<ActionState>(
     action,
     {},
   );
 
   return (
-    <form action={formAction} className="space-y-5">
+    <form onSubmit={onSubmit} className="space-y-5">
       {initial?.id ? (
         <input type="hidden" name="id" value={initial.id} />
       ) : null}
@@ -176,7 +180,7 @@ export function MailForm({
         </div>
       </div>
 
-      <Submit label={submitLabel} />
+      <Submit label={submitLabel} pending={pending} />
     </form>
   );
 }

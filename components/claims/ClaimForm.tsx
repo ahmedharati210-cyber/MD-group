@@ -1,7 +1,7 @@
 "use client";
 
-import { useActionState } from "react";
 import { createClaimAction } from "@/app/portal/claims/actions";
+import { usePreservedFormAction } from "@/lib/hooks/use-preserved-form-action";
 import { FilteredListBackLink } from "@/components/portal/list-filters";
 import { LIST_FILTER_KEYS } from "@/lib/portal-list-filters";
 
@@ -13,10 +13,10 @@ const inputCls = "w-full px-4 py-2.5 border border-gray-200 dark:border-gray-700
 const labelCls = "block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1";
 
 export function ClaimForm({ projects = [] }: { projects?: ProjectOption[] }) {
-  const [state, formAction, isPending] = useActionState(createClaimAction, init);
+  const [state, onSubmit, isPending] = usePreservedFormAction(createClaimAction, init);
 
   return (
-    <form action={formAction} className="space-y-4">
+    <form onSubmit={onSubmit} className="space-y-4">
       {state?.error ? (
         <div className="px-4 py-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-xl text-sm text-red-700 dark:text-red-300">{state.error}</div>
       ) : null}
