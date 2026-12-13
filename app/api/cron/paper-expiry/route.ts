@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import { sendWhatsAppTemplate } from "@/lib/whatsapp";
 import { formatDate } from "@/lib/utils";
+import { toArabicActionError } from "@/lib/errors/action-error";
 
 type DueDoc = {
   id: string;
@@ -40,7 +41,7 @@ async function runPaperExpiryCron(req: Request) {
 
   if (rpcErr) {
     console.error("[cron/paper-expiry]", rpcErr);
-    return NextResponse.json({ ok: false, error: rpcErr.message }, { status: 500 });
+    return NextResponse.json({ ok: false, error: toArabicActionError(rpcErr) }, { status: 500 });
   }
 
   const docs = (dueDocs ?? []) as DueDoc[];

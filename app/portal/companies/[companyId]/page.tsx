@@ -354,7 +354,7 @@ export default async function CompanyDetailPage({
             <DeleteButton
               action={deleteCompanyAction}
               id={companyId}
-              confirmText="سيتم حذف الشركة. تأكد من عدم وجود موظفين مرتبطين. هل تريد المتابعة؟"
+              confirmText="سيتم حذف الشركة نهائياً مع بياناتها المرتبطة (المشاريع والحضور والمستندات وغيرها). لن يُحذف أي شركة بها موظفون. هل تريد المتابعة؟"
             />
           </div>
         ) : null}

@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/portal/PageHeader";
 import { NewEmployeeForm } from "./new-employee-form";
 import { FilteredListBackLink } from "@/components/portal/list-filters";
 import { LIST_FILTER_KEYS } from "@/lib/portal-list-filters";
+import { getShellCompanyIdForProfile } from "@/lib/portal-active-company";
 
 export const metadata = { title: "إضافة موظف" };
 
@@ -16,6 +17,12 @@ export default async function NewEmployeePage() {
     .from("companies")
     .select("id, name_ar")
     .order("name_ar");
+
+  // Managers are locked to their company; MD admins default to the active shell company.
+  const defaultCompanyId =
+    profile.role === "company_manager"
+      ? profile.company_id
+      : await getShellCompanyIdForProfile(profile);
 
   return (
     <div className="max-w-3xl">
@@ -34,7 +41,7 @@ export default async function NewEmployeePage() {
       <NewEmployeeForm
         companies={companies ?? []}
         currentRole={profile.role}
-        currentCompanyId={profile.company_id}
+        currentCompanyId={defaultCompanyId}
       />
     </div>
   );

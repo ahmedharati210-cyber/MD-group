@@ -11,6 +11,7 @@ import {
   createSupabaseAdminClient,
   createSupabaseServerClient,
 } from "@/lib/supabase/server";
+import { toArabicActionError } from "@/lib/errors/action-error";
 
 export type PaperDatesState = { error?: string; ok?: boolean };
 
@@ -171,13 +172,13 @@ export async function updatePaperDatesAction(
       query = query.eq("owner_profile_id", userId);
     }
     const { error } = await query;
-    if (error) return { error: error.message };
+    if (error) return { error: toArabicActionError(error) };
   } else {
     const { error } = await supabase
       .from("documents")
       .update(payload)
       .eq("id", document_id);
-    if (error) return { error: error.message };
+    if (error) return { error: toArabicActionError(error) };
   }
 
   const diff = diffFields(
@@ -284,13 +285,13 @@ export async function setPaperRenewalInProgressAction(
       .update(payload)
       .eq("id", parsed.data.document_id)
       .eq("owner_profile_id", userId);
-    if (error) return { error: error.message };
+    if (error) return { error: toArabicActionError(error) };
   } else {
     const { error } = await supabase
       .from("documents")
       .update(payload)
       .eq("id", parsed.data.document_id);
-    if (error) return { error: error.message };
+    if (error) return { error: toArabicActionError(error) };
   }
 
   {
@@ -353,7 +354,7 @@ export async function deletePaperAction(formData: FormData) {
   const { error } = await admin.from("documents").delete().eq("id", id);
   if (error) {
     redirect(
-      `/portal/papers/${id}?error=${encodeURIComponent(error.message)}`,
+      `/portal/papers/${id}?error=${encodeURIComponent(toArabicActionError(error))}`,
     );
   }
 

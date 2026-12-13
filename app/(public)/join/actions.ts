@@ -7,6 +7,7 @@ import { passportStorageFileName, passportUploadUserMessage } from "@/lib/passpo
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import { getDolceSignupCompanyId } from "@/lib/dolce-signup-company";
 import { rejectIfBot } from "@/lib/botid/verify-public-form";
+import { toArabicActionError } from "@/lib/errors/action-error";
 
 function normalizeGenderStored(input: string | null | undefined): string | null {
   const t = input?.trim() ?? "";
@@ -210,7 +211,7 @@ export async function submitOpenDolceSignupAction(
 
   if (insErr) {
     await admin.storage.from("documents").remove([storagePath]);
-    return { error: insErr.message ?? "تعذّر حفظ الطلب." };
+    return { error: toArabicActionError(insErr, "تعذّر حفظ الطلب.") };
   }
 
   revalidateTag("badges", "default");

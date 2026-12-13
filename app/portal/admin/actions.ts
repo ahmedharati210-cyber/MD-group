@@ -9,6 +9,7 @@ import { createSupabaseServerClient, createSupabaseAdminClient } from "@/lib/sup
 import { companyIdForProfileRole } from "@/lib/portal-active-company";
 import { ALL_FEATURES } from "@/types/db";
 import type { AppFeature, RoleFeatures } from "@/types/db";
+import { toArabicActionError } from "@/lib/errors/action-error";
 
 export type ActionState = { error?: string; ok?: boolean };
 
@@ -41,7 +42,7 @@ export async function setCompanyFeaturesAction(
     .update({ enabled_features })
     .eq("id", companyId);
 
-  if (error) return { error: error.message };
+  if (error) return { error: toArabicActionError(error) };
 
   void logAudit(userId, "update", "company", companyId, { features: selected });
 
@@ -115,7 +116,7 @@ export async function setRoleFeaturesAction(
     .update({ role_features })
     .eq("id", companyId);
 
-  if (error) return { error: error.message };
+  if (error) return { error: toArabicActionError(error) };
 
   void logAudit(userId, "update", "company", companyId, { role, features: selected });
 
@@ -143,14 +144,14 @@ export async function updateUserAuthAction(
   const updates: { email?: string; password?: string } = {};
   if (email) updates.email = email;
   if (password) {
-    if (password.length < 6) return { error: "كلمة المرور يجب أن تكون 6 أحرف على الأقل" };
+    if (password.length < 8) return { error: "كلمة المرور يجب أن تكون 8 أحرف على الأقل" };
     updates.password = password;
   }
   if (Object.keys(updates).length === 0) return { error: "لم تُدخل أي تغييرات" };
 
   const admin = createSupabaseAdminClient();
   const { error } = await admin.auth.admin.updateUserById(profileId, updates);
-  if (error) return { error: error.message };
+  if (error) return { error: toArabicActionError(error) };
 
   void logAudit(userId, "update", "profile", profileId, {
     changed: Object.keys(updates),
@@ -205,7 +206,7 @@ export async function setSuperAdminAction(
     .update({ is_super_admin: grant })
     .eq("id", profileId);
 
-  if (error) return { error: error.message };
+  if (error) return { error: toArabicActionError(error) };
 
   void logAudit(userId, "update", "profile", profileId, { granted: grant });
 
@@ -258,7 +259,7 @@ export async function setProjectNotificationsAction(
     .update({ project_notifications_enabled: grant })
     .eq("id", profileId);
 
-  if (error) return { error: error.message };
+  if (error) return { error: toArabicActionError(error) };
 
   void logAudit(userId, "update", "profile", profileId, {
     project_notifications_enabled: grant,
@@ -307,7 +308,7 @@ export async function setTestingAccessAction(
     .update({ testing_access_enabled: grant })
     .eq("id", profileId);
 
-  if (error) return { error: error.message };
+  if (error) return { error: toArabicActionError(error) };
 
   void logAudit(userId, "update", "profile", profileId, {
     testing_access_enabled: grant,
@@ -360,7 +361,7 @@ export async function setUserRoleAction(
     })
     .eq("id", parsed.data.profile_id);
 
-  if (error) return { error: error.message };
+  if (error) return { error: toArabicActionError(error) };
 
   void logAudit(userId, "update", "profile", parsed.data.profile_id, {
     role: parsed.data.role,
@@ -420,7 +421,7 @@ export async function editProfileAction(
     })
     .eq("id", parsed.data.profile_id);
 
-  if (error) return { error: error.message };
+  if (error) return { error: toArabicActionError(error) };
 
   void logAudit(userId, "update", "profile", parsed.data.profile_id, {
     full_name: parsed.data.full_name,

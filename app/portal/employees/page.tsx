@@ -12,6 +12,7 @@ import { EmptyState } from "@/components/portal/EmptyState";
 import { Pagination } from "@/components/portal/Pagination";
 import { formatDate } from "@/lib/utils";
 import { LIST_FILTER_KEYS } from "@/lib/portal-list-filters";
+import { ClearListFiltersLink } from "@/components/portal/list-filters";
 import { EmployeesExportDialog } from "./employees-export-dialog";
 
 export const metadata = { title: "الموظفون" };
@@ -107,6 +108,22 @@ export default async function EmployeesPage({
           تصفية
         </button>
       </PersistListFiltersForm>
+
+      {companyId || q ? (
+        <div
+          role="status"
+          className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-900/30 px-4 py-2.5 text-sm text-amber-800 dark:text-amber-200"
+        >
+          <span>تُعرض نتائج مُفلترة — قد لا تظهر بعض الموظفين.</span>
+          <ClearListFiltersLink
+            path="/portal/employees"
+            href="/portal/employees"
+            className="font-semibold underline underline-offset-2 hover:no-underline"
+          >
+            عرض الكل
+          </ClearListFiltersLink>
+        </div>
+      ) : null}
 
       {!employees || employees.length === 0 ? (
         <EmptyState

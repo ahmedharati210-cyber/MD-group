@@ -7,6 +7,7 @@ import { requireRole } from "@/lib/auth";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { logAudit } from "@/lib/audit";
 import { getShellCompanyIdForProfile } from "@/lib/portal-active-company";
+import { toArabicActionError } from "@/lib/errors/action-error";
 
 export type ActionState = { error?: string; ok?: boolean };
 
@@ -39,7 +40,7 @@ export async function createClaimAction(
     const ext = file.name.split(".").pop() ?? "pdf";
     const path = `claims/${userId}/${Date.now()}.${ext}`;
     const { error: uploadError } = await supabase.storage.from("documents").upload(path, file, { contentType: file.type });
-    if (uploadError) return { error: `فشل رفع الملف: ${uploadError.message}` };
+    if (uploadError) return { error: toArabicActionError(uploadError, "فشل رفع الملف") };
     // Store the storage path; signed URLs are generated on demand in the detail page.
     file_url = path;
   }
@@ -54,7 +55,7 @@ export async function createClaimAction(
     .insert({ company_id: resolvedCompanyId, created_by: userId, file_url, ...parsed.data })
     .select("id")
     .single<{ id: string }>();
-  if (error) return { error: error.message };
+  if (error) return { error: toArabicActionError(error) };
 
   void logAudit(userId, "create", "claim", newClaim?.id, { title: parsed.data.title });
 
@@ -68,7 +69,7 @@ export async function deleteClaimAction(id: string): Promise<ActionState> {
   const { userId } = await requireRole(["md_admin", "company_manager"]);
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.from("manager_claims").delete().eq("id", id);
-  if (error) return { error: error.message };
+  if (error) return { error: toArabicActionError(error) };
 
   void logAudit(userId, "delete", "claim", id);
 

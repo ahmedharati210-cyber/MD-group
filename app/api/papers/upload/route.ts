@@ -4,6 +4,7 @@ import {
   createSupabaseAdminClient,
   createSupabaseServerClient,
 } from "@/lib/supabase/server";
+import { toArabicActionError } from "@/lib/errors/action-error";
 
 const ALLOWED_MIME = new Set([
   "application/pdf",
@@ -112,7 +113,7 @@ export async function POST(req: NextRequest) {
     .upload(key, buffer, { contentType: file.type, upsert: false });
 
   if (upErr) {
-    return NextResponse.json({ error: upErr.message }, { status: 500 });
+    return NextResponse.json({ error: toArabicActionError(upErr) }, { status: 500 });
   }
 
   // Insert metadata using the user's scoped client so RLS verifies tenancy.
@@ -151,7 +152,7 @@ export async function POST(req: NextRequest) {
   if (error) {
     // Roll back the storage upload if metadata insert failed.
     await admin.storage.from("documents").remove([key]);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: toArabicActionError(error) }, { status: 500 });
   }
 
   await admin.from("audit_log").insert({

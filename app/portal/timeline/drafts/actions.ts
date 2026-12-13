@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireRole, requireUser } from "@/lib/auth";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { toArabicActionError } from "@/lib/errors/action-error";
 
 export type DraftActionState = { error?: string; ok?: boolean };
 
@@ -49,7 +50,7 @@ export async function createDraftAction(
     category_id: categoryId,
     body: parsed.data.body,
   });
-  if (error) return { error: error.message };
+  if (error) return { error: toArabicActionError(error) };
 
   revalidateDrafts();
   return { ok: true };
@@ -78,7 +79,7 @@ export async function updateDraftAction(
     .from("project_personal_drafts")
     .update({ body: parsed.data.body })
     .eq("id", parsed.data.id);
-  if (error) return { error: error.message };
+  if (error) return { error: toArabicActionError(error) };
 
   revalidateDrafts();
   return { ok: true };
@@ -101,7 +102,7 @@ export async function deleteDraftAction(
     .from("project_personal_drafts")
     .delete()
     .eq("id", parsed.data.id);
-  if (error) return { error: error.message };
+  if (error) return { error: toArabicActionError(error) };
 
   revalidateDrafts();
   return { ok: true };

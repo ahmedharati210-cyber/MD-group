@@ -6,6 +6,7 @@ import { z } from "zod";
 import { requireRole } from "@/lib/auth";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { logAudit } from "@/lib/audit";
+import { toArabicActionError } from "@/lib/errors/action-error";
 
 const schema = z.object({
   full_name: z.string().min(2),
@@ -64,7 +65,7 @@ export async function createContactAction(
     .insert(row)
     .select("id")
     .single<{ id: string }>();
-  if (error) return { error: error.message };
+  if (error) return { error: toArabicActionError(error) };
 
   void logAudit(current.userId, "create", "contact", newContact?.id, {
     full_name: parsed.data.full_name,
@@ -105,7 +106,7 @@ export async function updateContactAction(
 
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.from("contacts").update(row).eq("id", id);
-  if (error) return { error: error.message };
+  if (error) return { error: toArabicActionError(error) };
 
   void logAudit(current.userId, "update", "contact", id, {
     full_name: parsed.data.full_name,

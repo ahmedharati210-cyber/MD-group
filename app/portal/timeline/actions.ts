@@ -8,6 +8,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { logAudit } from "@/lib/audit";
 import { getShellCompanyIdForProfile } from "@/lib/portal-active-company";
 import { dispatchProjectNotification } from "@/lib/push/dispatch-project-notification";
+import { toArabicActionError } from "@/lib/errors/action-error";
 
 export type ActionState = { error?: string; ok?: boolean };
 
@@ -123,7 +124,7 @@ export async function createProjectAction(
     .insert({ company_id, created_by: userId, ...parsed.data })
     .select("id")
     .single<{ id: string }>();
-  if (error) return { error: error.message };
+  if (error) return { error: toArabicActionError(error) };
 
   void logAudit(userId, "create", "project", newProject?.id, { name: parsed.data.name });
 
@@ -162,7 +163,7 @@ export async function updateProjectStatusAction(
     .from("projects")
     .update({ status: parsed.data })
     .eq("id", projectId);
-  if (error) return { error: error.message };
+  if (error) return { error: toArabicActionError(error) };
 
   const project_name = projectRow?.name ?? (await projectNameById(supabase, projectId));
   void logAudit(userId, "update", "project", projectId, {
@@ -202,7 +203,7 @@ export async function updateProjectEstimatedDaysAction(
       updated_at: new Date().toISOString(),
     })
     .eq("id", projectId);
-  if (error) return { error: error.message };
+  if (error) return { error: toArabicActionError(error) };
 
   const project_name = await projectNameById(supabase, projectId);
   void logAudit(userId, "update", "project", projectId, {
@@ -237,7 +238,7 @@ export async function updateProjectAction(
   const { error } = await supabase.from("projects")
     .update({ ...parsed.data, updated_at: new Date().toISOString() })
     .eq("id", id);
-  if (error) return { error: error.message };
+  if (error) return { error: toArabicActionError(error) };
 
   void logAudit(userId, "update", "project", id, {
     name: parsed.data.name,
@@ -253,7 +254,7 @@ export async function deleteProjectAction(id: string): Promise<ActionState> {
   const supabase = await createSupabaseServerClient();
   const project_name = await projectNameById(supabase, id);
   const { error } = await supabase.from("projects").delete().eq("id", id);
-  if (error) return { error: error.message };
+  if (error) return { error: toArabicActionError(error) };
 
   void logAudit(userId, "delete", "project", id, {
     ...(project_name ? { project_name } : {}),
@@ -300,7 +301,7 @@ export async function createCategoryAction(
     })
     .select("id")
     .single<{ id: string }>();
-  if (error) return { error: error.message };
+  if (error) return { error: toArabicActionError(error) };
 
   const project_name = await projectNameById(supabase, projectId);
   void logAudit(userId, "create", "project_category", newCat?.id, {
@@ -327,7 +328,7 @@ export async function updateCategoryAction(
 
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.from("project_categories").update(parsed.data).eq("id", categoryId);
-  if (error) return { error: error.message };
+  if (error) return { error: toArabicActionError(error) };
 
   const project_name = await projectNameById(supabase, projectId);
   void logAudit(userId, "update", "project_category", categoryId, {
@@ -358,7 +359,7 @@ export async function updateCategoryEstimatedDaysAction(
       estimated_days_set_at: parsed.data != null ? today : null,
     })
     .eq("id", categoryId);
-  if (error) return { error: error.message };
+  if (error) return { error: toArabicActionError(error) };
 
   const project_name = await projectNameById(supabase, projectId);
   const category_name = await categoryNameById(supabase, categoryId);
@@ -376,7 +377,7 @@ export async function deleteCategoryAction(categoryId: string, projectId: string
   const { userId } = await requireRole(["md_admin", "company_manager"]);
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.from("project_categories").delete().eq("id", categoryId);
-  if (error) return { error: error.message };
+  if (error) return { error: toArabicActionError(error) };
 
   const project_name = await projectNameById(supabase, projectId);
   void logAudit(userId, "delete", "project_category", categoryId, {
@@ -437,7 +438,7 @@ export async function createTaskAction(
   }));
 
   const { error } = await supabase.from("project_tasks").insert(rows);
-  if (error) return { error: error.message };
+  if (error) return { error: toArabicActionError(error) };
 
   const project_name = await projectNameById(supabase, projectId);
   const category_name = await categoryNameById(supabase, categoryId);
@@ -469,7 +470,7 @@ export async function updateTaskAction(
 
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.from("project_tasks").update(parsed.data).eq("id", taskId);
-  if (error) return { error: error.message };
+  if (error) return { error: toArabicActionError(error) };
 
   const project_name = await projectNameById(supabase, projectId);
   void logAudit(userId, "update", "project_task", taskId, {
@@ -500,7 +501,7 @@ export async function updateTaskEstimatedDaysAction(
       estimated_days_set_at: parsed.data != null ? today : null,
     })
     .eq("id", taskId);
-  if (error) return { error: error.message };
+  if (error) return { error: toArabicActionError(error) };
 
   const project_name = await projectNameById(supabase, projectId);
   void logAudit(userId, "update", "project_task", taskId, {
@@ -516,7 +517,7 @@ export async function deleteTaskAction(taskId: string, projectId: string): Promi
   const { userId } = await requireRole(["md_admin", "company_manager"]);
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.from("project_tasks").delete().eq("id", taskId);
-  if (error) return { error: error.message };
+  if (error) return { error: toArabicActionError(error) };
 
   const project_name = await projectNameById(supabase, projectId);
   void logAudit(userId, "delete", "project_task", taskId, {
@@ -548,7 +549,7 @@ export async function toggleTaskAction(taskId: string, projectId: string, curren
     ...(!currentlyCompleted ? { task_status: null } : {}),
   }).eq("id", taskId);
 
-  if (error) return { error: error.message };
+  if (error) return { error: toArabicActionError(error) };
 
   const project_name = await projectNameById(supabase, projectId);
   void logAudit(userId, "update", "project_task", taskId, {
@@ -567,7 +568,7 @@ export async function updateTaskNotesAction(taskId: string, projectId: string, n
   }
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.from("project_tasks").update({ notes }).eq("id", taskId);
-  if (error) return { error: error.message };
+  if (error) return { error: toArabicActionError(error) };
   revalidateTimeline(projectId);
   return { ok: true };
 }
@@ -590,7 +591,7 @@ export async function updateTaskStatusAction(
     .update({ task_status: parsed.data })
     .eq("id", taskId);
 
-  if (error) return { error: error.message };
+  if (error) return { error: toArabicActionError(error) };
 
   const project_name = await projectNameById(supabase, projectId);
   void logAudit(userId, "update", "project_task", taskId, {

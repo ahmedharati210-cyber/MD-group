@@ -74,6 +74,7 @@ import {
 } from "@/lib/attendance/leave-types";
 
 import type { Profile } from "@/types/db";
+import { toArabicActionError } from "@/lib/errors/action-error";
 
 export type ActionState = {
   error?: string;
@@ -184,7 +185,7 @@ async function applyLeaveBalanceDeltaRaw(
       sick_leave_remaining: number;
     }>();
 
-  if (loadError) return { error: loadError.message || error.message };
+  if (loadError) return { error: toArabicActionError(loadError) };
   if (!person) return { error: "الموظف غير موجود" };
 
   const annualRemaining = person.annual_leave_remaining + delta.annual;
@@ -197,7 +198,7 @@ async function applyLeaveBalanceDeltaRaw(
     })
     .eq("id", personId);
 
-  if (updateError) return { error: updateError.message };
+  if (updateError) return { error: toArabicActionError(updateError) };
   return { annualRemaining, sickRemaining };
 }
 
@@ -262,7 +263,7 @@ async function insertAttendanceRecordsChunked(
     const { error } = await supabase
       .from("attendance_monthly_records")
       .insert(chunk);
-    if (error) return { error: error.message };
+    if (error) return { error: toArabicActionError(error) };
   }
   return {};
 }
@@ -479,7 +480,7 @@ export async function saveAttendanceImportAction(
       processed.rosterEntries,
     );
   } catch (e) {
-    return { error: e instanceof Error ? e.message : "تعذر حفظ قائمة الحضور" };
+    return { error: toArabicActionError(e, "تعذر حفظ قائمة الحضور") };
   }
 
   const existingCount = processed.rosterEntries.filter(
@@ -592,10 +593,7 @@ export async function saveAttendanceImportAction(
 
     if (importError || !importRow) {
       return {
-        error:
-          importError?.message ??
-          rpcError.message ??
-          "تعذر حفظ الاستيراد",
+        error: toArabicActionError(importError ?? rpcError, "تعذر حفظ الاستيراد"),
       };
     }
 
@@ -896,7 +894,7 @@ export async function updateMonthlyRecordAction(
     })
     .eq("id", parsed.data.id);
 
-  if (error) return { error: error.message };
+  if (error) return { error: toArabicActionError(error) };
 
   const recordDiff = diffFields(
     {
@@ -1007,7 +1005,7 @@ export async function recalculatePersonMonthAction(
     .gte("date", monthStart)
     .lte("date", monthEnd);
 
-  if (loadError) return { error: loadError.message };
+  if (loadError) return { error: toArabicActionError(loadError) };
   if (!records?.length) {
     return { error: "لا توجد سجلات لهذا الشهر" };
   }
@@ -1044,7 +1042,7 @@ export async function recalculatePersonMonthAction(
       })
       .eq("id", record.id);
 
-    if (error) return { error: error.message };
+    if (error) return { error: toArabicActionError(error) };
     updatedCount += 1;
   }
 
@@ -1126,7 +1124,7 @@ export async function recalculateBranchMonthAction(
       .lte("date", monthEnd),
   ]);
 
-  if (recordsResult.error) return { error: recordsResult.error.message };
+  if (recordsResult.error) return { error: toArabicActionError(recordsResult.error) };
   const records = recordsResult.data ?? [];
   if (!records.length) {
     return { error: "لا توجد سجلات لهذا الشهر" };
@@ -1166,7 +1164,7 @@ export async function recalculateBranchMonthAction(
       })
       .eq("id", record.id);
 
-    if (error) return { error: error.message };
+    if (error) return { error: toArabicActionError(error) };
     updatedCount += 1;
   }
 
@@ -1313,7 +1311,7 @@ export async function createLeaveRecordAction(
     if (error.code === "23505") {
       return { error: "يوجد سجل لهذا الموظف في هذا اليوم بالفعل." };
     }
-    return { error: error.message };
+    return { error: toArabicActionError(error) };
   }
 
   void logAudit(current.userId, "create", "attendance_record", createdLeave?.id ?? null, {
@@ -1381,7 +1379,7 @@ export async function createAttendanceBranchAction(
     code: parsed.data.code,
     display_order: parsed.data.display_order ?? 0,
   });
-  if (error) return { error: error.message };
+  if (error) return { error: toArabicActionError(error) };
 
   revalidatePath("/portal/attendance/branches");
   revalidatePath("/portal/attendance");
@@ -1475,7 +1473,7 @@ export async function createAttendancePersonAction(
     if (error.code === "23505") {
       return { error: "رقم البصمة موجود مسبقاً في هذا الفرع." };
     }
-    return { error: error.message };
+    return { error: toArabicActionError(error) };
   }
 
   revalidateAttendanceData();
@@ -1530,7 +1528,7 @@ export async function resetPersonLeaveBalanceAction(
     })
     .eq("id", person.id);
 
-  if (error) return { error: error.message };
+  if (error) return { error: toArabicActionError(error) };
 
   void logAudit(current.userId, "update", "attendance_person", person.id, {
     full_name: person.full_name,
@@ -1608,7 +1606,7 @@ export async function updateCompanyAttendanceMonthStartAction(
     })
     .eq("id", parsed.data.company_id);
 
-  if (error) return { error: error.message };
+  if (error) return { error: toArabicActionError(error) };
 
   if (previousDay !== nextDay) {
     void logAudit(current.userId, "update", "company", parsed.data.company_id, {
@@ -1706,7 +1704,7 @@ export async function updateAttendancePersonAction(
       full_name: updates.full_name?.trim(),
     })
     .eq("id", id);
-  if (error) return { error: error.message };
+  if (error) return { error: toArabicActionError(error) };
 
   revalidatePath("/portal/attendance/branches");
   revalidatePath("/portal/attendance");
@@ -1787,7 +1785,7 @@ export async function deleteAttendanceImportAction(
 
   await supabase.from("attendance_monthly_records").delete().eq("import_id", importId);
   const { error } = await supabase.from("attendance_imports").delete().eq("id", importId);
-  if (error) return { error: error.message };
+  if (error) return { error: toArabicActionError(error) };
 
   const restoreResult = await restoreLeaveBalancesForDeletedRecords(
     supabase,
@@ -1844,7 +1842,7 @@ export async function deleteMonthlyRecordAction(
   }
 
   const { error } = await supabase.from("attendance_monthly_records").delete().eq("id", id);
-  if (error) return { error: error.message };
+  if (error) return { error: toArabicActionError(error) };
 
   if (row.attendance_person_id && row.leave_type) {
     const balanceResult = await applyPersonLeaveBalanceDelta(
@@ -1931,7 +1929,7 @@ export async function deleteAttendancePersonAction(
   }
 
   const { error } = await supabase.from("attendance_people").delete().eq("id", id);
-  if (error) return { error: error.message };
+  if (error) return { error: toArabicActionError(error) };
 
   revalidatePath("/portal/attendance");
   revalidatePath("/portal/attendance/branches");
@@ -2027,7 +2025,7 @@ export async function deleteAttendanceBranchAction(
   }
 
   const { error } = await supabase.from("attendance_branches").delete().eq("id", id);
-  if (error) return { error: error.message };
+  if (error) return { error: toArabicActionError(error) };
 
   revalidatePath("/portal/attendance");
   revalidatePath("/portal/attendance/branches");
@@ -2134,7 +2132,7 @@ export async function createAttendanceShiftAction(
     work_days: parsed.data.work_days ?? null,
     display_order: parsed.data.display_order ?? 0,
   });
-  if (error) return { error: error.message };
+  if (error) return { error: toArabicActionError(error) };
 
   revalidateAttendanceData();
   return { ok: true };
@@ -2213,7 +2211,7 @@ export async function updateAttendanceShiftAction(
       display_order: updates.display_order ?? 0,
     })
     .eq("id", id);
-  if (error) return { error: error.message };
+  if (error) return { error: toArabicActionError(error) };
 
   revalidateAttendanceData();
   return { ok: true };
@@ -2281,7 +2279,7 @@ export async function deleteAttendanceShiftAction(
   }
 
   const { error } = await supabase.from("attendance_shifts").delete().eq("id", id);
-  if (error) return { error: error.message };
+  if (error) return { error: toArabicActionError(error) };
 
   revalidateAttendanceData();
   return { ok: true };
@@ -2333,30 +2331,9 @@ export async function updateAttendanceBranchFullTimeRuleAction(
       full_time_expected_minutes: parsed.data.expected_hours * 60,
     })
     .eq("id", parsed.data.branch_id);
-  if (error) return { error: error.message };
+  if (error) return { error: toArabicActionError(error) };
 
   revalidatePath("/portal/attendance/branches");
   revalidatePath("/portal/attendance");
   return { ok: true };
-}
-
-/** Legacy daily actions — disabled for employees in monthly workflow. */
-export async function checkInAction(): Promise<ActionState> {
-  return { error: "تسجيل الحضور الذاتي غير متاح" };
-}
-
-export async function checkOutAction(): Promise<ActionState> {
-  return { error: "تسجيل الانصراف الذاتي غير متاح" };
-}
-
-export async function markAttendanceAction(_formData: FormData) {
-  return;
-}
-
-export async function createAttendanceAction(): Promise<ActionState> {
-  return { error: "استخدم استيراد الحضور الشهري" };
-}
-
-export async function deleteAttendanceAction(_formData: FormData) {
-  return;
 }

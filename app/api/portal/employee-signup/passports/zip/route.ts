@@ -5,6 +5,7 @@ import { canAccessDolceEmployeeSignup } from "@/lib/dolce-signup-company";
 import { getShellCompanyIdForProfile } from "@/lib/portal-active-company";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import { passportZipEntryFileName } from "@/lib/passport-archive-name";
+import { toArabicActionError } from "@/lib/errors/action-error";
 
 function missingPassportNoteName(
   fullName: string | null,
@@ -45,7 +46,7 @@ export async function GET() {
   const { data: rows, error: qErr } = await query;
 
   if (qErr) {
-    return NextResponse.json({ error: qErr.message }, { status: 500 });
+    return NextResponse.json({ error: toArabicActionError(qErr) }, { status: 500 });
   }
 
   const list = rows ?? [];

@@ -3,6 +3,7 @@ import { requireUser } from "@/lib/auth";
 import { isWebPushConfigured } from "@/lib/push/config";
 import { pushSubscriptionSchema } from "@/lib/push/subscription-schema";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { toArabicActionError } from "@/lib/errors/action-error";
 
 export async function POST(request: NextRequest) {
   if (!isWebPushConfigured()) {
@@ -42,7 +43,7 @@ export async function POST(request: NextRequest) {
   );
 
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: toArabicActionError(error) }, { status: 500 });
   }
 
   return NextResponse.json({ ok: true });

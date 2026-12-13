@@ -2,6 +2,7 @@ import { revalidateNotificationInbox } from "@/lib/cache/revalidate-notification
 import { NextResponse } from "next/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import { dispatchProjectNotification } from "@/lib/push/dispatch-project-notification";
+import { toArabicActionError } from "@/lib/errors/action-error";
 
 type DueTaskRow = {
   id: string;
@@ -71,7 +72,7 @@ async function runTaskDueNotificationsCron(req: Request) {
 
   if (tasksErr) {
     console.error("[cron/task-due-notifications]", tasksErr);
-    return NextResponse.json({ ok: false, error: tasksErr.message }, { status: 500 });
+    return NextResponse.json({ ok: false, error: toArabicActionError(tasksErr) }, { status: 500 });
   }
 
   const tasks = (dueTasks ?? []) as DueTaskRow[];

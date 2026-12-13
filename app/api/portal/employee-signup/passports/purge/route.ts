@@ -3,6 +3,7 @@ import { requireRole } from "@/lib/auth";
 import { canAccessDolceEmployeeSignup } from "@/lib/dolce-signup-company";
 import { getShellCompanyIdForProfile } from "@/lib/portal-active-company";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
+import { toArabicActionError } from "@/lib/errors/action-error";
 
 /**
  * Deletes passport images from Supabase Storage and clears paths on signup rows.
@@ -33,7 +34,7 @@ export async function POST() {
   const { data: rows, error: qErr } = await query;
 
   if (qErr) {
-    return NextResponse.json({ error: qErr.message }, { status: 500 });
+    return NextResponse.json({ error: toArabicActionError(qErr) }, { status: 500 });
   }
 
   const paths = (rows ?? [])
@@ -47,7 +48,7 @@ export async function POST() {
   const { error: rmErr } = await admin.storage.from("documents").remove(paths);
   if (rmErr) {
     return NextResponse.json(
-      { error: rmErr.message ?? "فشل حذف الملفات من التخزين" },
+      { error: toArabicActionError(rmErr, "فشل حذف الملفات من التخزين") },
       { status: 500 },
     );
   }
@@ -64,7 +65,7 @@ export async function POST() {
   const { error: upErr } = await updateQuery;
 
   if (upErr) {
-    return NextResponse.json({ error: upErr.message }, { status: 500 });
+    return NextResponse.json({ error: toArabicActionError(upErr) }, { status: 500 });
   }
 
   let company_name: string | null = null;

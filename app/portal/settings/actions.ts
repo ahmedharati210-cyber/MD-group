@@ -4,6 +4,7 @@ import { revalidatePath, revalidateTag } from "next/cache";
 import { z } from "zod";
 import { profileCacheTag, requireUser } from "@/lib/auth";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { toArabicActionError } from "@/lib/errors/action-error";
 
 export async function changePasswordAction(
   _prev: ActionState | undefined,
@@ -13,14 +14,14 @@ export async function changePasswordAction(
   const newPassword = (formData.get("new_password") as string) ?? "";
   const confirmPassword = (formData.get("confirm_password") as string) ?? "";
 
-  if (newPassword.length < 6)
-    return { error: "كلمة المرور يجب أن تكون 6 أحرف على الأقل" };
+  if (newPassword.length < 8)
+    return { error: "كلمة المرور يجب أن تكون 8 أحرف على الأقل" };
   if (newPassword !== confirmPassword)
     return { error: "كلمتا المرور غير متطابقتين" };
 
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.auth.updateUser({ password: newPassword });
-  if (error) return { error: error.message };
+  if (error) return { error: toArabicActionError(error) };
 
   return { ok: true };
 }
@@ -52,7 +53,7 @@ export async function updateSelfAction(
     .from("profiles")
     .update(parsed.data)
     .eq("id", userId);
-  if (error) return { error: error.message };
+  if (error) return { error: toArabicActionError(error) };
 
   revalidateTag(profileCacheTag(userId), "default");
   revalidatePath("/portal", "layout");

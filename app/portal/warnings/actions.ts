@@ -10,6 +10,7 @@ import {
   dispatchWarningWebPushTargets,
   dispatchWarningWebPushBroadcast,
 } from "@/lib/push/dispatch-warning";
+import { toArabicActionError } from "@/lib/errors/action-error";
 
 export type ActionState = { error?: string; ok?: boolean };
 
@@ -64,7 +65,7 @@ export async function sendWarningAction(
       })
       .select("id")
       .single<{ id: string }>();
-    if (error) return { error: error.message };
+    if (error) return { error: toArabicActionError(error) };
 
     try {
       const admin = createSupabaseAdminClient();
@@ -156,7 +157,7 @@ export async function sendWarningAction(
     .from("warnings")
     .insert(rows)
     .select("id, target_profile_id");
-  if (error) return { error: error.message };
+  if (error) return { error: toArabicActionError(error) };
 
   try {
     const admin = createSupabaseAdminClient();
@@ -201,7 +202,7 @@ export async function markWarningReadAction(id: string): Promise<ActionState> {
   const { userId } = await requireUser();
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.from("warnings").update({ is_read: true }).eq("id", id);
-  if (error) return { error: error.message };
+  if (error) return { error: toArabicActionError(error) };
 
   void logAudit(userId, "update", "warning", id, { is_read: true });
 
@@ -242,7 +243,7 @@ export async function markAllWarningsReadAction(): Promise<ActionState> {
         )
       : await updateQuery.eq("target_profile_id", userId);
 
-  if (error) return { error: error.message };
+  if (error) return { error: toArabicActionError(error) };
 
   void logAudit(userId, "update", "warning", null, {
     marked_all_read: true,
@@ -257,7 +258,7 @@ export async function deleteWarningAction(id: string): Promise<ActionState> {
   const { userId } = await requireRole(["md_admin", "company_manager"]);
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.from("warnings").delete().eq("id", id);
-  if (error) return { error: error.message };
+  if (error) return { error: toArabicActionError(error) };
 
   void logAudit(userId, "delete", "warning", id);
 

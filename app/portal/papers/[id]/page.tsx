@@ -14,6 +14,7 @@ import { PaperViewer } from "./paper-viewer";
 import { deletePaperAction } from "../actions";
 import { paperCategoryLabelFor } from "@/lib/paper-categories";
 import { PaperDatesForm } from "./paper-dates-form";
+import { toArabicActionError } from "@/lib/errors/action-error";
 
 export default async function PaperPage({
   params,
@@ -80,7 +81,7 @@ export default async function PaperPage({
       .createSignedUrl(doc.storage_path, 300);
 
     if (signErr || !signed) {
-      signedUrlError = signErr?.message ?? "فشل جلب رابط المعاينة";
+      signedUrlError = toArabicActionError(signErr, "فشل جلب رابط المعاينة");
     } else {
       signedUrl = signed.signedUrl;
     }

@@ -7,6 +7,7 @@ import { requireUser, requireRole } from "@/lib/auth";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { logAudit } from "@/lib/audit";
 import { getShellCompanyIdForProfile } from "@/lib/portal-active-company";
+import { toArabicActionError } from "@/lib/errors/action-error";
 
 export type ActionState = { error?: string; ok?: boolean };
 
@@ -41,7 +42,7 @@ export async function createReportAction(
     .insert({ company_id, author_id: userId, report_type: "daily", ...parsed.data })
     .select("id")
     .single<{ id: string }>();
-  if (error) return { error: error.message };
+  if (error) return { error: toArabicActionError(error) };
 
   let project_name: string | undefined;
   if (parsed.data.project_id) {
@@ -68,7 +69,7 @@ export async function deleteReportAction(id: string): Promise<ActionState> {
   const { userId } = await requireRole(["md_admin", "company_manager"]);
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.from("engineer_reports").delete().eq("id", id);
-  if (error) return { error: error.message };
+  if (error) return { error: toArabicActionError(error) };
 
   void logAudit(userId, "delete", "report", id);
 
