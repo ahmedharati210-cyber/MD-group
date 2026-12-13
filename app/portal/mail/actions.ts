@@ -6,6 +6,7 @@ import { z } from "zod";
 import { requireRole } from "@/lib/auth";
 import { diffFields, logAudit } from "@/lib/audit";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { toArabicActionError } from "@/lib/errors/action-error";
 
 const mailSchema = z.object({
   company_id: z.string().uuid(),
@@ -59,7 +60,7 @@ export async function createMailAction(
     })
     .select("id")
     .single<{ id: string }>();
-  if (error) return { error: error.message };
+  if (error) return { error: toArabicActionError(error) };
 
   void logAudit(current.userId, "create", "mail", data?.id ?? null, {
     subject: parsed.data.subject,
@@ -110,7 +111,7 @@ export async function updateMailAction(
     .update(parsed.data)
     .eq("id", id);
 
-  if (error) return { error: error.message };
+  if (error) return { error: toArabicActionError(error) };
 
   if (existing) {
     const diff = diffFields(
@@ -156,7 +157,7 @@ export async function deleteMailAction(formData: FormData) {
 
   const { error } = await supabase.from("mail").delete().eq("id", id);
   if (error) {
-    redirect(`/portal/mail/${id}?error=${encodeURIComponent(error.message)}`);
+    redirect(`/portal/mail/${id}?error=${encodeURIComponent(toArabicActionError(error))}`);
   }
 
   void logAudit(current.userId, "delete", "mail", id, {

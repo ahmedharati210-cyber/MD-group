@@ -15,83 +15,90 @@ import {
 } from "@/lib/dolce-signup-invite-config";
 import { getShellCompanyIdForProfile, companyIdForProfileRole } from "@/lib/portal-active-company";
 import { getCompanyData } from "@/lib/company";
-import { logAudit } from "@/lib/audit";
-
-const createSchema = z.object({
-  email: z.string().email().optional(),
-  password: z.string().min(8).optional(),
-  full_name: z.string().min(2),
-  phone: z.string().optional().nullable(),
-  job_title: z.string().optional().nullable(),
-  national_id: z.string().optional().nullable(),
-  hired_at: z.string().optional().nullable(),
-  company_id: z.string().uuid(),
-  role: z.enum(["employee", "company_manager"]).default("employee"),
-  // Extended HR fields
-  date_of_birth: z.string().optional().nullable(),
-  gender: z.enum(["male", "female"]).optional().nullable(),
-  nationality: z.string().optional().nullable(),
-  address: z.string().optional().nullable(),
-  department: z.string().optional().nullable(),
-  external_employee_number: z.string().optional().nullable(),
-  contract_type: z.enum(["full_time", "part_time", "contract", "intern"]).optional().nullable(),
-  contract_end_date: z.string().optional().nullable(),
-  passport_number: z.string().optional().nullable(),
-  blood_type: z.enum(["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"]).optional().nullable(),
-  education_level: z.enum(["high_school", "diploma", "bachelor", "master", "phd", "other"]).optional().nullable(),
-  emergency_contact_name: z.string().optional().nullable(),
-  emergency_contact_phone: z.string().optional().nullable(),
-  emergency_contact_relationship: z.string().optional().nullable(),
-  hr_notes: z.string().optional().nullable(),
-});
+import { diffFields, logAudit } from "@/lib/audit";
+import {
+  createEmployeeSchema,
+  editEmployeeChangesSchema,
+  firstIssueMessage,
+  GENERIC_CREATE_ERROR_AR,
+  GENERIC_UPDATE_ERROR_AR,
+  mapCreateUserError,
+  readTrimmedField,
+} from "@/lib/employees/employee-form-schema";
+import {
+  changedEditKeys,
+  EDIT_FIELD_LABELS_AR,
+  findEditConflicts,
+  parseEmployeeSnapshot,
+  readSubmittedEdit,
+  type EditKey,
+} from "@/lib/employees/employee-update";
+import type { Profile } from "@/types/db";
+import { toArabicActionError } from "@/lib/errors/action-error";
 
 export type ActionState = { error?: string };
+
+/** Plain text create fields. Company and role are read separately (server-side rules). */
+const CREATE_TEXT_KEYS = [
+  "full_name",
+  "phone",
+  "job_title",
+  "national_id",
+  "hired_at",
+  "date_of_birth",
+  "gender",
+  "nationality",
+  "address",
+  "department",
+  "external_employee_number",
+  "contract_type",
+  "contract_end_date",
+  "passport_number",
+  "blood_type",
+  "education_level",
+  "emergency_contact_name",
+  "emergency_contact_phone",
+  "emergency_contact_relationship",
+  "hr_notes",
+] as const;
+
+function readCreateTextFields(formData: FormData): Record<string, string | null> {
+  return Object.fromEntries(
+    CREATE_TEXT_KEYS.map((key) => [key, readTrimmedField(formData, key)]),
+  );
+}
 
 export async function createEmployeeAction(
   _prev: ActionState | undefined,
   formData: FormData,
 ): Promise<ActionState> {
   const current = await requireRole(["md_admin", "company_manager"]);
+  const isManager = current.profile.role === "company_manager";
 
-  const parsed = createSchema.safeParse({
-    email: formData.get("email") || undefined,
-    password: formData.get("password") || undefined,
-    full_name: formData.get("full_name"),
-    phone: formData.get("phone") || null,
-    job_title: formData.get("job_title") || null,
-    national_id: formData.get("national_id") || null,
-    hired_at: formData.get("hired_at") || null,
-    company_id: formData.get("company_id"),
-    role: formData.get("role") || "employee",
-    date_of_birth: formData.get("date_of_birth") || null,
-    gender: formData.get("gender") || null,
-    nationality: formData.get("nationality") || null,
-    address: formData.get("address") || null,
-    department: formData.get("department") || null,
-    external_employee_number: formData.get("external_employee_number") || null,
-    contract_type: formData.get("contract_type") || null,
-    contract_end_date: formData.get("contract_end_date") || null,
-    passport_number: formData.get("passport_number") || null,
-    blood_type: formData.get("blood_type") || null,
-    education_level: formData.get("education_level") || null,
-    emergency_contact_name: formData.get("emergency_contact_name") || null,
-    emergency_contact_phone: formData.get("emergency_contact_phone") || null,
-    emergency_contact_relationship: formData.get("emergency_contact_relationship") || null,
-    hr_notes: formData.get("hr_notes") || null,
-  });
-  if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? "بيانات غير صالحة" };
+  const requestedRole = readTrimmedField(formData, "role");
+  // A manager can only add employees, never managers.
+  if (isManager && requestedRole && requestedRole !== "employee") {
+    return { error: "صلاحية إنشاء المدراء مخصّصة لإدارة المجموعة" };
   }
 
-  // A manager can only create employees within their own company, and cannot
-  // create other managers.
-  if (current.profile.role === "company_manager") {
-    if (parsed.data.company_id !== current.profile.company_id) {
-      return { error: "لا يمكنك إضافة موظف لشركة أخرى" };
-    }
-    if (parsed.data.role !== "employee") {
-      return { error: "صلاحية إنشاء المدراء مخصّصة لإدارة المجموعة" };
-    }
+  // A manager's company is always their own, regardless of what the form sent.
+  const companyId = isManager
+    ? current.profile.company_id
+    : readTrimmedField(formData, "company_id");
+  if (isManager && !companyId) {
+    return { error: "حسابك غير مرتبط بشركة." };
+  }
+
+  const rawPassword = formData.get("password");
+  const parsed = createEmployeeSchema.safeParse({
+    ...readCreateTextFields(formData),
+    email: readTrimmedField(formData, "email")?.toLowerCase() ?? null,
+    password: typeof rawPassword === "string" && rawPassword !== "" ? rawPassword : null,
+    company_id: companyId,
+    role: isManager ? "employee" : (requestedRole ?? "employee"),
+  });
+  if (!parsed.success) {
+    return { error: firstIssueMessage(parsed.error) };
   }
 
   const domain =
@@ -101,105 +108,102 @@ export async function createEmployeeAction(
   const finalPassword =
     parsed.data.password ?? randomBytes(16).toString("base64url");
 
-  const admin = createSupabaseAdminClient();
+  // Tracks the auth user so a later failure can roll it back (no orphan accounts).
+  let createdUserId: string | null = null;
+  let companyName: string | null = null;
 
-  const { data: userData, error: userErr } = await admin.auth.admin.createUser({
-    email: finalEmail,
-    password: finalPassword,
-    email_confirm: true,
-    user_metadata: {
-      full_name: parsed.data.full_name,
-      role: parsed.data.role,
-    },
-  });
-  if (userErr || !userData.user) {
-    return { error: userErr?.message ?? "فشل إنشاء المستخدم" };
+  try {
+    const admin = createSupabaseAdminClient();
+
+    const { data: userData, error: userErr } = await admin.auth.admin.createUser({
+      email: finalEmail,
+      password: finalPassword,
+      email_confirm: true,
+      user_metadata: {
+        full_name: parsed.data.full_name,
+        role: parsed.data.role,
+      },
+    });
+    if (userErr || !userData.user) {
+      console.error("employee.create: createUser failed", userErr?.code, userErr?.message);
+      return { error: mapCreateUserError(userErr) };
+    }
+    createdUserId = userData.user.id;
+
+    // The trigger created a profile row; fill in the rest of the fields.
+    const { error: profErr } = await admin
+      .from("profiles")
+      .update({
+        full_name: parsed.data.full_name,
+        phone: parsed.data.phone,
+        role: parsed.data.role,
+        company_id: parsed.data.company_id,
+        job_title: parsed.data.job_title,
+        national_id: parsed.data.national_id,
+        hired_at: parsed.data.hired_at,
+        date_of_birth: parsed.data.date_of_birth,
+        gender: parsed.data.gender,
+        nationality: parsed.data.nationality,
+        address: parsed.data.address,
+        department: parsed.data.department,
+        external_employee_number: parsed.data.external_employee_number,
+        contract_type: parsed.data.contract_type,
+        contract_end_date: parsed.data.contract_end_date,
+        passport_number: parsed.data.passport_number,
+        blood_type: parsed.data.blood_type,
+        education_level: parsed.data.education_level,
+        emergency_contact_name: parsed.data.emergency_contact_name,
+        emergency_contact_phone: parsed.data.emergency_contact_phone,
+        emergency_contact_relationship: parsed.data.emergency_contact_relationship,
+        hr_notes: parsed.data.hr_notes,
+      })
+      .eq("id", createdUserId);
+
+    if (profErr) {
+      console.error("employee.create: profile update failed", profErr.message);
+      await admin.auth.admin.deleteUser(createdUserId);
+      createdUserId = null;
+      return { error: GENERIC_CREATE_ERROR_AR };
+    }
+
+    const { data: companyRow } = await admin
+      .from("companies")
+      .select("name")
+      .eq("id", parsed.data.company_id)
+      .maybeSingle<{ name: string }>();
+    if (companyRow?.name) companyName = companyRow.name;
+
+    await admin.from("audit_log").insert({
+      actor_id: current.userId,
+      action: "employee.create",
+      entity: "profiles",
+      entity_id: createdUserId,
+      payload: {
+        email: finalEmail,
+        employee_name: parsed.data.full_name,
+        ...(companyName ? { company_name: companyName } : {}),
+      },
+    });
+  } catch (err) {
+    console.error("employee.create: unexpected failure", err);
+    if (createdUserId) {
+      try {
+        const admin = createSupabaseAdminClient();
+        await admin.auth.admin.deleteUser(createdUserId);
+      } catch (rollbackErr) {
+        console.error("employee.create: rollback failed", rollbackErr);
+      }
+    }
+    return { error: GENERIC_CREATE_ERROR_AR };
   }
 
-  // The trigger created a profile row; update it with the rest of the fields.
-  const { error: profErr } = await admin
-    .from("profiles")
-    .update({
-      full_name: parsed.data.full_name,
-      phone: parsed.data.phone,
-      role: parsed.data.role,
-      company_id: parsed.data.company_id,
-      job_title: parsed.data.job_title,
-      national_id: parsed.data.national_id,
-      hired_at: parsed.data.hired_at,
-      date_of_birth: parsed.data.date_of_birth,
-      gender: parsed.data.gender,
-      nationality: parsed.data.nationality,
-      address: parsed.data.address,
-      department: parsed.data.department,
-      external_employee_number: parsed.data.external_employee_number,
-      contract_type: parsed.data.contract_type,
-      contract_end_date: parsed.data.contract_end_date,
-      passport_number: parsed.data.passport_number,
-      blood_type: parsed.data.blood_type,
-      education_level: parsed.data.education_level,
-      emergency_contact_name: parsed.data.emergency_contact_name,
-      emergency_contact_phone: parsed.data.emergency_contact_phone,
-      emergency_contact_relationship: parsed.data.emergency_contact_relationship,
-      hr_notes: parsed.data.hr_notes,
-    })
-    .eq("id", userData.user.id);
-
-  if (profErr) return { error: profErr.message };
-
-  let company_name: string | null = null;
-  const { data: companyRow } = await admin
-    .from("companies")
-    .select("name")
-    .eq("id", parsed.data.company_id)
-    .maybeSingle<{ name: string }>();
-  if (companyRow?.name) company_name = companyRow.name;
-
-  await admin.from("audit_log").insert({
-    actor_id: current.userId,
-    action: "employee.create",
-    entity: "profiles",
-    entity_id: userData.user.id,
-    payload: {
-      email: finalEmail,
-      ...(company_name ? { company_name } : {}),
-    },
-  });
-
   revalidatePath("/portal/employees");
-  revalidateTag(profileCacheTag(userData.user.id), "default");
+  revalidateTag(profileCacheTag(createdUserId!), "default");
   revalidateTag("employees", "default");
   revalidateTag("dashboard", "default");
-  redirect("/portal/employees");
+  // Open the new profile directly so it shows even if a list filter is restored.
+  redirect(`/portal/employees/${createdUserId}?created=1`);
 }
-
-const updateSchema = z.object({
-  id: z.string().uuid(),
-  full_name: z.string().min(2),
-  phone: z.string().optional().nullable(),
-  job_title: z.string().optional().nullable(),
-  national_id: z.string().optional().nullable(),
-  hired_at: z.string().optional().nullable(),
-  company_id: z.string().uuid().optional().nullable(),
-  role: z.enum(["employee", "company_manager", "md_admin"]).optional(),
-  is_active: z.coerce.boolean().optional(),
-  // Extended HR fields
-  date_of_birth: z.string().optional().nullable(),
-  gender: z.enum(["male", "female"]).optional().nullable(),
-  nationality: z.string().optional().nullable(),
-  address: z.string().optional().nullable(),
-  department: z.string().optional().nullable(),
-  external_employee_number: z.string().optional().nullable(),
-  contract_type: z.enum(["full_time", "part_time", "contract", "intern"]).optional().nullable(),
-  contract_end_date: z.string().optional().nullable(),
-  passport_number: z.string().optional().nullable(),
-  blood_type: z.enum(["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"]).optional().nullable(),
-  education_level: z.enum(["high_school", "diploma", "bachelor", "master", "phd", "other"]).optional().nullable(),
-  emergency_contact_name: z.string().optional().nullable(),
-  emergency_contact_phone: z.string().optional().nullable(),
-  emergency_contact_relationship: z.string().optional().nullable(),
-  hr_notes: z.string().optional().nullable(),
-});
 
 export async function updateEmployeeAction(
   _prev: ActionState | undefined,
@@ -207,108 +211,116 @@ export async function updateEmployeeAction(
 ): Promise<ActionState> {
   const current = await requireRole(["md_admin", "company_manager"]);
 
-  const parsed = updateSchema.safeParse({
-    id: formData.get("id"),
-    full_name: formData.get("full_name"),
-    phone: formData.get("phone") || null,
-    job_title: formData.get("job_title") || null,
-    national_id: formData.get("national_id") || null,
-    hired_at: formData.get("hired_at") || null,
-    company_id: formData.get("company_id") || null,
-    role: formData.get("role") || undefined,
-    is_active: formData.get("is_active") === "on",
-    date_of_birth: formData.get("date_of_birth") || null,
-    gender: formData.get("gender") || null,
-    nationality: formData.get("nationality") || null,
-    address: formData.get("address") || null,
-    department: formData.get("department") || null,
-    external_employee_number: formData.get("external_employee_number") || null,
-    contract_type: formData.get("contract_type") || null,
-    contract_end_date: formData.get("contract_end_date") || null,
-    passport_number: formData.get("passport_number") || null,
-    blood_type: formData.get("blood_type") || null,
-    education_level: formData.get("education_level") || null,
-    emergency_contact_name: formData.get("emergency_contact_name") || null,
-    emergency_contact_phone: formData.get("emergency_contact_phone") || null,
-    emergency_contact_relationship: formData.get("emergency_contact_relationship") || null,
-    hr_notes: formData.get("hr_notes") || null,
-  });
-  if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? "بيانات غير صالحة" };
+  const idParsed = z.uuid().safeParse(formData.get("id"));
+  if (!idParsed.success) return { error: "معرف الموظف غير صالح." };
+  const id = idParsed.data;
+
+  const snapshot = parseEmployeeSnapshot(formData.get("snapshot"));
+  if (!snapshot) {
+    return { error: "تعذّر التحقق من بيانات النموذج. أعد تحميل الصفحة وحاول مرة أخرى." };
   }
 
-  const { id, role, company_id, hr_notes, ...rest } = parsed.data;
   const admin = createSupabaseAdminClient();
-
-  // Fetch the target to enforce scoping rules and capture before-state for audit.
   const { data: target } = await admin
     .from("profiles")
-    .select("id, full_name, role, company_id, is_active, job_title, department")
+    .select("*")
     .eq("id", id)
-    .single<{
-      id: string;
-      full_name: string;
-      role: "md_admin" | "company_manager" | "employee";
-      company_id: string | null;
-      is_active: boolean;
-      job_title: string | null;
-      department: string | null;
-    }>();
+    .maybeSingle<Profile>();
   if (!target) return { error: "الموظف غير موجود" };
 
-  if (current.profile.role === "company_manager") {
-    if (target.company_id !== current.profile.company_id) {
+  const isGroupAdmin = current.profile.role === "md_admin";
+  if (!isGroupAdmin) {
+    // Mirrors the edit page guard: managers only edit employees of their own company.
+    if (target.company_id !== current.profile.company_id || target.role !== "employee") {
       return { error: "صلاحيات غير كافية" };
     }
-    if (role && role !== "employee") {
-      return { error: "لا يمكنك تغيير دور المستخدم" };
-    }
-    if (company_id && company_id !== current.profile.company_id) {
+  }
+
+  // Only fields the user actually changed are considered.
+  const submitted = readSubmittedEdit(formData);
+  const changedKeys = changedEditKeys(submitted, snapshot);
+  if (changedKeys.length === 0) {
+    redirect(`/portal/employees/${id}`);
+  }
+
+  // Refuse to overwrite a value someone else changed after this page was opened.
+  const conflicts = findEditConflicts(
+    changedKeys,
+    snapshot,
+    target as unknown as Record<string, unknown>,
+  );
+  if (conflicts.length > 0) {
+    const labels = conflicts.map((key: EditKey) => EDIT_FIELD_LABELS_AR[key]).join("، ");
+    return {
+      error: `تم تعديل ${labels} من مستخدم آخر بعد فتح الصفحة. أعد تحميل الصفحة وحاول مرة أخرى.`,
+    };
+  }
+
+  const candidate: Record<string, string | boolean | null> = {};
+  for (const key of changedKeys) {
+    const raw = submitted[key] ?? "";
+    candidate[key] = key === "is_active" ? raw === "1" : raw === "" ? null : raw;
+  }
+
+  const parsed = editEmployeeChangesSchema.safeParse(candidate);
+  if (!parsed.success) {
+    return { error: firstIssueMessage(parsed.error) };
+  }
+  const data = parsed.data;
+
+  if (current.profile.role === "company_manager") {
+    if (data.role !== undefined) return { error: "لا يمكنك تغيير دور المستخدم" };
+    if (data.company_id !== undefined && data.company_id !== current.profile.company_id) {
       return { error: "لا يمكنك نقل الموظف إلى شركة أخرى" };
     }
   }
 
-  if (role === "md_admin" && current.profile.role !== "md_admin") {
-    return { error: "صلاحيات غير كافية" };
-  }
-
-  const payload: Record<string, unknown> = { ...rest };
-  if (current.profile.role === "md_admin") {
-    if (role) payload.role = role;
-    const effectiveRole = role ?? target.role;
-    if (company_id !== undefined || role) {
-      payload.company_id = companyIdForProfileRole(
-        effectiveRole,
-        company_id !== undefined ? company_id : target.company_id,
-      );
+  if (data.role !== undefined && data.role !== target.role) {
+    if (data.role === "md_admin" && !isGroupAdmin) {
+      return { error: "صلاحيات غير كافية" };
+    }
+    // Owners are view-only group accounts; only a super admin may change them.
+    if ((data.role === "owner" || target.role === "owner") && !current.profile.is_super_admin) {
+      return { error: "تغيير دور المالك مسموح للمدير العام فقط." };
     }
   }
-  // hr_notes is only writable by managers/admins
-  if (current.profile.role !== "employee") {
-    payload.hr_notes = hr_notes ?? null;
+
+  const payload: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(data)) {
+    if (value !== undefined) payload[key] = value;
+  }
+
+  // Company follows the role: md_admin/owner never carry a fixed company.
+  if (data.role !== undefined || data.company_id !== undefined) {
+    const effectiveRole = data.role ?? target.role;
+    const requestedCompany = data.company_id !== undefined ? data.company_id : target.company_id;
+    const resolvedCompany = companyIdForProfileRole(effectiveRole, requestedCompany);
+    if (resolvedCompany !== target.company_id) {
+      payload.company_id = resolvedCompany;
+    } else {
+      delete payload.company_id;
+    }
+  }
+
+  if (Object.keys(payload).length === 0) {
+    redirect(`/portal/employees/${id}`);
   }
 
   const { error } = await admin.from("profiles").update(payload).eq("id", id);
-  if (error) return { error: error.message };
+  if (error) {
+    console.error("employee.update failed", error.message);
+    return { error: GENERIC_UPDATE_ERROR_AR };
+  }
 
-  const effectiveRole =
-    current.profile.role === "md_admin" && role ? role : target.role;
-  const effectiveCompanyId = companyIdForProfileRole(
-    effectiveRole,
-    current.profile.role === "md_admin" && company_id !== undefined
-      ? company_id
-      : target.company_id,
+  // Before/after record of exactly what changed, so lost data can be traced.
+  const changes = diffFields(
+    target as unknown as Record<string, unknown>,
+    payload,
+    Object.keys(payload),
   );
-
-  void logAudit(current.userId, "update", "profile", id, {
-    full_name: parsed.data.full_name,
-    ...(effectiveRole !== target.role ? { role: effectiveRole } : {}),
-    ...(effectiveCompanyId !== target.company_id
-      ? { company_id_changed: true }
-      : {}),
-    ...(parsed.data.is_active !== target.is_active
-      ? { is_active: parsed.data.is_active }
-      : {}),
+  await logAudit(current.userId, "update", "profile", id, {
+    full_name: data.full_name ?? target.full_name,
+    changes,
   });
 
   revalidatePath(`/portal/employees/${id}`);
@@ -324,18 +336,44 @@ export async function deactivateEmployeeAction(formData: FormData) {
   const id = formData.get("id");
   if (typeof id !== "string") return;
 
+  if (id === current.userId) {
+    redirect(
+      `/portal/employees/${id}?error=${encodeURIComponent("لا يمكنك تعطيل حسابك الخاص.")}`,
+    );
+  }
+
   const admin = createSupabaseAdminClient();
-  const { data: emp } = await admin
+  const { data: target } = await admin
     .from("profiles")
-    .select("full_name")
+    .select("id, full_name, role, company_id")
     .eq("id", id)
-    .maybeSingle<{ full_name: string }>();
+    .maybeSingle<{
+      id: string;
+      full_name: string;
+      role: "md_admin" | "company_manager" | "employee" | "owner";
+      company_id: string | null;
+    }>();
+  if (!target) return;
 
-  const supabase = await createSupabaseServerClient();
-  await supabase.from("profiles").update({ is_active: false }).eq("id", id);
+  if (
+    current.profile.role === "company_manager" &&
+    (target.company_id !== current.profile.company_id || target.role !== "employee")
+  ) {
+    redirect(
+      `/portal/employees/${id}?error=${encodeURIComponent("صلاحيات غير كافية.")}`,
+    );
+  }
 
-  void logAudit(current.userId, "update", "profile", id, {
-    full_name: emp?.full_name,
+  const { error } = await admin.from("profiles").update({ is_active: false }).eq("id", id);
+  if (error) {
+    console.error("employee.deactivate failed", error.message);
+    redirect(
+      `/portal/employees/${id}?error=${encodeURIComponent("تعذّر تعطيل الحساب. حاول مرة أخرى.")}`,
+    );
+  }
+
+  await logAudit(current.userId, "update", "profile", id, {
+    full_name: target.full_name,
     is_active: false,
   });
   revalidatePath("/portal/employees");
@@ -415,7 +453,7 @@ export async function generateInviteTokenAction(
     .single<{ id: string }>();
 
   if (error) {
-    return { error: error.message ?? "تعذّر إنشاء الرابط." };
+    return { error: toArabicActionError(error, "تعذّر إنشاء الرابط.") };
   }
 
   void logAudit(current.userId, "create", "employee_signup_invite", insertedInvite?.id ?? null, {
@@ -514,7 +552,7 @@ export async function deleteSignupInviteAction(
     .eq("id", rawId);
 
   if (error) {
-    return { error: error.message ?? "تعذّر حذف الرابط." };
+    return { error: toArabicActionError(error, "تعذّر حذف الرابط.") };
   }
 
   await admin.from("audit_log").insert({
@@ -547,11 +585,12 @@ export async function deleteEmployeeAction(formData: FormData) {
   const admin = createSupabaseAdminClient();
   const { data: target } = await admin
     .from("profiles")
-    .select("id, role, company_id")
+    .select("id, full_name, role, company_id")
     .eq("id", id)
     .single<{
       id: string;
-      role: "md_admin" | "company_manager" | "employee";
+      full_name: string;
+      role: "md_admin" | "company_manager" | "employee" | "owner";
       company_id: string | null;
     }>();
   if (!target) return;
@@ -573,7 +612,7 @@ export async function deleteEmployeeAction(formData: FormData) {
   const { error } = await admin.auth.admin.deleteUser(id);
   if (error) {
     redirect(
-      `/portal/employees/${id}?error=${encodeURIComponent(error.message)}`,
+      `/portal/employees/${id}?error=${encodeURIComponent(toArabicActionError(error))}`,
     );
   }
 
@@ -582,6 +621,7 @@ export async function deleteEmployeeAction(formData: FormData) {
     action: "employee.delete",
     entity: "profiles",
     entity_id: id,
+    payload: { employee_name: target.full_name, company_id: target.company_id },
   });
 
   revalidatePath("/portal/employees");

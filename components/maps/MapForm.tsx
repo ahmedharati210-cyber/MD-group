@@ -1,7 +1,7 @@
 "use client";
 
-import { useActionState } from "react";
 import { createMapAction, updateMapAction } from "@/app/portal/maps/actions";
+import { usePreservedFormAction } from "@/lib/hooks/use-preserved-form-action";
 import type { MapLink } from "@/types/db";
 import { FilteredListBackLink } from "@/components/portal/list-filters";
 import { LIST_FILTER_KEYS } from "@/lib/portal-list-filters";
@@ -15,10 +15,10 @@ const labelCls = "block text-sm font-medium text-gray-700 dark:text-gray-300 mb-
 
 export function MapForm({ map, projects }: { map?: MapLink; projects: ProjectOption[] }) {
   const action = map ? updateMapAction.bind(null, map.id) : createMapAction;
-  const [state, formAction, isPending] = useActionState(action, init);
+  const [state, onSubmit, isPending] = usePreservedFormAction(action, init);
 
   return (
-    <form action={formAction} className="space-y-4">
+    <form onSubmit={onSubmit} className="space-y-4">
       {state?.error ? (
         <div className="px-4 py-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-xl text-sm text-red-700 dark:text-red-300">{state.error}</div>
       ) : null}

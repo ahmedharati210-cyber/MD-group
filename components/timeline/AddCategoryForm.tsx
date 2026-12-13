@@ -1,23 +1,25 @@
 "use client";
 
-import { useActionState, useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { Plus } from "lucide-react";
 import { createCategoryAction } from "@/app/portal/timeline/actions";
+import { usePreservedFormAction } from "@/lib/hooks/use-preserved-form-action";
 
 type State = { error?: string; ok?: boolean };
 const init: State = {};
 
 export function AddCategoryForm({ projectId }: { projectId: string }) {
   const action = createCategoryAction.bind(null, projectId);
-  const [state, formAction, isPending] = useActionState(action, init);
+  const [state, onSubmit, isPending] = usePreservedFormAction(action, init);
   const formRef = useRef<HTMLFormElement>(null);
 
+  // Clear the inputs only on success; keep typed values on error.
   useEffect(() => {
     if (state?.ok) formRef.current?.reset();
-  }, [state?.ok]);
+  }, [state]);
 
   return (
-    <form ref={formRef} action={formAction} className="flex flex-wrap gap-2 items-center">
+    <form ref={formRef} onSubmit={onSubmit} className="flex flex-wrap gap-2 items-center">
       {state?.error ? (
         <p className="w-full text-xs text-red-600 dark:text-red-400 px-1">{state.error}</p>
       ) : null}

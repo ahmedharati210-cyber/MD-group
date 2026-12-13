@@ -1,8 +1,8 @@
 "use client";
 
-import { useActionState, useEffect } from "react";
-import { useFormStatus } from "react-dom";
+import { useEffect } from "react";
 import toast from "react-hot-toast";
+import { usePreservedFormAction } from "@/lib/hooks/use-preserved-form-action";
 import {
   CircleAlert,
   Loader2,
@@ -72,8 +72,7 @@ function inputClasses(iconPad?: boolean) {
   );
 }
 
-function SubmitButton() {
-  const { pending } = useFormStatus();
+function SubmitButton({ pending }: { pending: boolean }) {
   return (
     <button
       type="submit"
@@ -93,7 +92,7 @@ function SubmitButton() {
 }
 
 export function JoinForm({ companyNameAr }: { companyNameAr: string }) {
-  const [state, formAction] = useActionState<JoinSubmitState, FormData>(
+  const [state, onSubmit, pending] = usePreservedFormAction<JoinSubmitState>(
     submitOpenDolceSignupAction,
     {},
   );
@@ -129,7 +128,7 @@ export function JoinForm({ companyNameAr }: { companyNameAr: string }) {
   const iconMuted = "text-gray-400 dark:text-gray-500";
 
   return (
-    <form action={formAction} className="space-y-5" dir="rtl">
+    <form onSubmit={onSubmit} className="space-y-5" dir="rtl">
       <div className="hidden" aria-hidden="true">
         <label htmlFor="website">Website</label>
         <input
@@ -419,7 +418,7 @@ export function JoinForm({ companyNameAr }: { companyNameAr: string }) {
         </Field>
       </div>
 
-      <SubmitButton />
+      <SubmitButton pending={pending} />
     </form>
   );
 }

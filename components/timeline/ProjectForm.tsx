@@ -1,9 +1,9 @@
 "use client";
 
-import { useActionState } from "react";
 import Link from "next/link";
 import { HardHat } from "lucide-react";
 import { createProjectAction, updateProjectAction } from "@/app/portal/timeline/actions";
+import { usePreservedFormAction } from "@/lib/hooks/use-preserved-form-action";
 import type { Project } from "@/types/db";
 
 type EngineerOption = { id: string; full_name: string };
@@ -22,10 +22,10 @@ export function ProjectForm({
   engineers?: EngineerOption[];
 }) {
   const action = project ? updateProjectAction.bind(null, project.id) : createProjectAction;
-  const [state, formAction, isPending] = useActionState(action, init);
+  const [state, onSubmit, isPending] = usePreservedFormAction(action, init);
 
   return (
-    <form action={formAction} className="space-y-4">
+    <form onSubmit={onSubmit} className="space-y-4">
       {state?.error ? (
         <div className="px-4 py-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-xl text-sm text-red-700 dark:text-red-300">
           {state.error}

@@ -13,6 +13,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { logAudit } from "@/lib/audit";
 import { validateQaResultSubmit } from "@/lib/qa-testing-format";
 import type { QaTestResult, QaTestSeverity } from "@/types/db";
+import { toArabicActionError } from "@/lib/errors/action-error";
 
 export type ActionState = {
   error?: string;
@@ -87,7 +88,7 @@ export async function createQaProjectAction(
     })
     .select("id")
     .single<{ id: string }>();
-  if (error) return { error: error.message };
+  if (error) return { error: toArabicActionError(error) };
 
   void logAudit(current.userId, "create", "qa_project", row?.id, {
     name: parsed.data.name,
@@ -121,7 +122,7 @@ export async function updateQaProjectAction(
     .from("qa_projects")
     .update(parsed.data)
     .eq("id", projectId);
-  if (error) return { error: error.message };
+  if (error) return { error: toArabicActionError(error) };
 
   void logAudit(current.userId, "update", "qa_project", projectId, {
     name: parsed.data.name,
@@ -149,7 +150,7 @@ export async function updateQaProjectStatusAction(
     .from("qa_projects")
     .update({ status: parsed.data })
     .eq("id", projectId);
-  if (error) return { error: error.message };
+  if (error) return { error: toArabicActionError(error) };
 
   void logAudit(current.userId, "update", "qa_project", projectId, {
     status: parsed.data,
@@ -172,7 +173,7 @@ export async function deleteQaProjectAction(
     .from("qa_projects")
     .delete()
     .eq("id", projectId);
-  if (error) return { error: error.message };
+  if (error) return { error: toArabicActionError(error) };
 
   void logAudit(current.userId, "delete", "qa_project", projectId, {});
   revalidatePath("/portal/testing");
@@ -209,7 +210,7 @@ export async function createQaSectionAction(
     name,
     sort_order: (maxRow?.sort_order ?? -1) + 1,
   });
-  if (error) return { error: error.message };
+  if (error) return { error: toArabicActionError(error) };
 
   void logAudit(current.userId, "create", "qa_section", null, {
     project_id: projectId,
@@ -241,7 +242,7 @@ export async function updateQaSectionAction(
     .from("qa_sections")
     .update({ name })
     .eq("id", sectionId);
-  if (error) return { error: error.message };
+  if (error) return { error: toArabicActionError(error) };
 
   void logAudit(current.userId, "update", "qa_section", sectionId, { name });
   revalidateTesting(projectId);
@@ -264,7 +265,7 @@ export async function deleteQaSectionAction(
     .from("qa_sections")
     .delete()
     .eq("id", sectionId);
-  if (error) return { error: error.message };
+  if (error) return { error: toArabicActionError(error) };
 
   void logAudit(current.userId, "delete", "qa_section", sectionId, {
     project_id: projectId,
@@ -339,7 +340,7 @@ export async function createQaTestItemAction(
     .from("qa_test_items")
     .insert(rows)
     .select("id");
-  if (error) return { error: error.message };
+  if (error) return { error: toArabicActionError(error) };
 
   const itemIds = (inserted ?? []).map((r) => (r as { id: string }).id);
 
@@ -393,7 +394,7 @@ export async function updateQaTestItemAction(
     const { error: resetError } = await supabase.rpc("reset_qa_test_item", {
       p_item_id: itemId,
     });
-    if (resetError) return { error: resetError.message };
+    if (resetError) return { error: toArabicActionError(resetError) };
   }
 
   const { error } = await supabase
@@ -405,7 +406,7 @@ export async function updateQaTestItemAction(
     })
     .eq("id", itemId)
     .eq("project_id", projectId);
-  if (error) return { error: error.message };
+  if (error) return { error: toArabicActionError(error) };
 
   void logAudit(current.userId, "update", "qa_test_item", itemId, {
     title,
@@ -432,7 +433,7 @@ export async function deleteQaTestItemAction(
     .delete()
     .eq("id", itemId)
     .eq("project_id", projectId);
-  if (error) return { error: error.message };
+  if (error) return { error: toArabicActionError(error) };
 
   void logAudit(current.userId, "delete", "qa_test_item", itemId, {
     project_id: projectId,
@@ -499,7 +500,7 @@ export async function submitQaTestResultAction(
     const { error: resetError } = await supabase.rpc("reset_qa_test_item", {
       p_item_id: itemId,
     });
-    if (resetError) return { error: resetError.message };
+    if (resetError) return { error: toArabicActionError(resetError) };
   }
 
   const nextSeverity =
@@ -528,7 +529,7 @@ export async function submitQaTestResultAction(
   }
 
   const { data, error } = await query.select("id").maybeSingle<{ id: string }>();
-  if (error) return { error: error.message };
+  if (error) return { error: toArabicActionError(error) };
   if (!data) {
     return {
       error: isManager
@@ -593,7 +594,7 @@ export async function getQaTestAttemptsAction(
     .eq("item_id", itemId)
     .order("reset_at", { ascending: false });
 
-  if (error) return { error: error.message };
+  if (error) return { error: toArabicActionError(error) };
   const attempts = ((data ?? []) as unknown as QaAttemptRow[]).map((a) => ({
     ...a,
     attachments: [...(a.attachments ?? [])].sort(
@@ -618,7 +619,7 @@ export async function resetQaTestResultAction(
   const { error } = await supabase.rpc("reset_qa_test_item", {
     p_item_id: itemId,
   });
-  if (error) return { error: error.message };
+  if (error) return { error: toArabicActionError(error) };
 
   void logAudit(current.userId, "update", "qa_test_item", itemId, {
     reset: true,
@@ -661,7 +662,7 @@ export async function convertQaItemKindAction(
     const { error: resetError } = await supabase.rpc("reset_qa_test_item", {
       p_item_id: itemId,
     });
-    if (resetError) return { error: resetError.message };
+    if (resetError) return { error: toArabicActionError(resetError) };
   }
 
   const { error } = await supabase
@@ -669,7 +670,7 @@ export async function convertQaItemKindAction(
     .update({ item_kind: parsed.data })
     .eq("id", itemId)
     .eq("project_id", projectId);
-  if (error) return { error: error.message };
+  if (error) return { error: toArabicActionError(error) };
 
   void logAudit(current.userId, "update", "qa_test_item", itemId, {
     item_kind: parsed.data,
@@ -699,7 +700,7 @@ export async function markQaTaskReadyForTestAction(
     if (error.message.includes("tasks only")) {
       return { error: "هذا الإجراء للمهام فقط" };
     }
-    return { error: error.message };
+    return { error: toArabicActionError(error) };
   }
 
   void logAudit(current.userId, "update", "qa_test_item", itemId, {
@@ -742,7 +743,7 @@ export async function reorderQaSectionsAction(
     .select("id")
     .eq("project_id", projectId);
 
-  if (fetchError) return { error: fetchError.message };
+  if (fetchError) return { error: toArabicActionError(fetchError) };
 
   const existingIds = new Set((existing ?? []).map((r) => r.id as string));
   if (
@@ -762,7 +763,7 @@ export async function reorderQaSectionsAction(
     ),
   );
   const failed = results.find((r) => r.error);
-  if (failed?.error) return { error: failed.error.message };
+  if (failed?.error) return { error: toArabicActionError(failed.error) };
 
   void logAudit(current.userId, "update", "qa_section", null, {
     reorder: true,
@@ -794,7 +795,7 @@ export async function reorderQaTestItemsAction(
     .eq("section_id", sectionId)
     .eq("project_id", projectId);
 
-  if (fetchError) return { error: fetchError.message };
+  if (fetchError) return { error: toArabicActionError(fetchError) };
 
   const existingIds = new Set((existing ?? []).map((r) => r.id as string));
   if (
@@ -815,7 +816,7 @@ export async function reorderQaTestItemsAction(
     ),
   );
   const failed = results.find((r) => r.error);
-  if (failed?.error) return { error: failed.error.message };
+  if (failed?.error) return { error: toArabicActionError(failed.error) };
 
   void logAudit(current.userId, "update", "qa_test_item", null, {
     reorder: true,

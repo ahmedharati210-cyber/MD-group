@@ -1,8 +1,9 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Plus, Minus } from "lucide-react";
 import { createTaskAction } from "@/app/portal/timeline/actions";
+import { usePreservedFormAction } from "@/lib/hooks/use-preserved-form-action";
 
 type Engineer = { id: string; full_name: string };
 type State = { error?: string; ok?: boolean };
@@ -20,12 +21,13 @@ export function AddTaskForm({
   engineers?: Engineer[];
 }) {
   const action = createTaskAction.bind(null, categoryId, projectId);
-  const [state, formAction, isPending] = useActionState(action, init);
+  const [state, onSubmit, isPending] = usePreservedFormAction(action, init);
   const formRef = useRef<HTMLFormElement>(null);
   const [rows, setRows] = useState<string[]>([""]);
   const [dueDate, setDueDate] = useState("");
   const [estimatedDays, setEstimatedDays] = useState("");
 
+  // Clear the batch only on success; keep typed values on error.
   useEffect(() => {
     if (state?.ok) {
       setRows([""]);
@@ -33,7 +35,7 @@ export function AddTaskForm({
       setEstimatedDays("");
       formRef.current?.reset();
     }
-  }, [state?.ok]);
+  }, [state]);
 
   function addRow() {
     setRows((r) => [...r, ""]);
@@ -51,7 +53,7 @@ export function AddTaskForm({
   const filledCount = rows.filter((r) => r.trim()).length;
 
   return (
-    <form ref={formRef} action={formAction} className="pt-2 border-t border-dashed border-gray-200 dark:border-gray-700 mt-2 space-y-2">
+    <form ref={formRef} onSubmit={onSubmit} className="pt-2 border-t border-dashed border-gray-200 dark:border-gray-700 mt-2 space-y-2">
       {state?.error ? (
         <p className="text-xs text-red-600 dark:text-red-400">{state.error}</p>
       ) : null}

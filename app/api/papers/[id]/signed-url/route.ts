@@ -4,6 +4,7 @@ import {
   createSupabaseAdminClient,
   createSupabaseServerClient,
 } from "@/lib/supabase/server";
+import { toArabicActionError } from "@/lib/errors/action-error";
 
 /**
  * Returns a short-lived signed URL for the requested document, but only if
@@ -33,7 +34,7 @@ export async function GET(
     .createSignedUrl(data.storage_path, 300);
 
   if (signErr || !signed) {
-    return NextResponse.json({ error: signErr?.message ?? "فشل" }, { status: 500 });
+    return NextResponse.json({ error: toArabicActionError(signErr, "فشل") }, { status: 500 });
   }
 
   return NextResponse.json({ url: signed.signedUrl });

@@ -294,13 +294,15 @@ function buildHtml(
     tr.done .td-title { color: #aaa; text-decoration: line-through; }
     td { padding: 6px 10px; vertical-align: middle; font-size: 10pt; }
     .td-cb { width: 28px; text-align: center; }
+    /* Full text is printed: wrap long titles instead of ellipsis-truncating them. */
     .td-title {
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      word-break: break-word;
     }
     .td-meta { white-space: nowrap; color: #666; font-size: 9pt; text-align: left; }
-    .sub { font-size: 8.5pt; color: #888; margin-top: 2px; }
+    .sub { font-size: 8.5pt; color: #888; margin-top: 2px; overflow-wrap: anywhere; }
+    tr { break-inside: avoid; }
 
     /* Checkbox visuals */
     .cb {

@@ -4,6 +4,7 @@ import {
   createSupabaseAdminClient,
   createSupabaseServerClient,
 } from "@/lib/supabase/server";
+import { toArabicActionError } from "@/lib/errors/action-error";
 
 /**
  * Step 3 of 3: save metadata row and extract searchable text.
@@ -147,7 +148,7 @@ export async function POST(req: NextRequest) {
   if (error) {
     // Roll back storage upload if metadata insert fails.
     await admin.storage.from("documents").remove([storage_path]);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: toArabicActionError(error) }, { status: 500 });
   }
 
   await admin.from("audit_log").insert({

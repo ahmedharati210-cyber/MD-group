@@ -7,6 +7,7 @@ import { requireRole } from "@/lib/auth";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { logAudit } from "@/lib/audit";
 import { getShellCompanyIdForProfile } from "@/lib/portal-active-company";
+import { toArabicActionError } from "@/lib/errors/action-error";
 
 export type ActionState = { error?: string; ok?: boolean };
 
@@ -39,7 +40,7 @@ export async function createMapAction(
     .insert({ company_id, created_by: userId, ...parsed.data })
     .select("id")
     .single<{ id: string }>();
-  if (error) return { error: error.message };
+  if (error) return { error: toArabicActionError(error) };
 
   void logAudit(userId, "create", "map", newMap?.id, { name: parsed.data.name });
 
@@ -64,7 +65,7 @@ export async function updateMapAction(
 
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.from("map_links").update(parsed.data).eq("id", id);
-  if (error) return { error: error.message };
+  if (error) return { error: toArabicActionError(error) };
 
   void logAudit(userId, "update", "map", id, { name: parsed.data.name });
 
@@ -77,7 +78,7 @@ export async function deleteMapAction(id: string): Promise<ActionState> {
   const { userId } = await requireRole(["md_admin", "company_manager"]);
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.from("map_links").delete().eq("id", id);
-  if (error) return { error: error.message };
+  if (error) return { error: toArabicActionError(error) };
 
   void logAudit(userId, "delete", "map", id);
 

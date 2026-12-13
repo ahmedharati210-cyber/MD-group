@@ -11,6 +11,7 @@ import {
   withSlugSuffix,
 } from "@/lib/companies/slug";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
+import { toArabicActionError } from "@/lib/errors/action-error";
 
 export type ActionState = { error?: string; ok?: boolean };
 
@@ -82,7 +83,7 @@ export async function createCompanyAction(
     error = retry.error;
   }
 
-  if (error) return { error: error.message };
+  if (error) return { error: toArabicActionError(error) };
   if (!data) return { error: "تعذر إنشاء الشركة" };
 
   void logAudit(current.userId, "create", "company", data.id, {
@@ -148,7 +149,7 @@ export async function updateCompanyAction(
     if (!error) payload.slug = withSlugSuffix(payload.slug);
   }
 
-  if (error) return { error: error.message };
+  if (error) return { error: toArabicActionError(error) };
 
   const diff = diffFields(
     {
@@ -211,7 +212,7 @@ export async function deleteCompanyAction(formData: FormData) {
   const { error } = await admin.from("companies").delete().eq("id", id);
   if (error) {
     redirect(
-      `/portal/companies/${id}?error=${encodeURIComponent(error.message)}`,
+      `/portal/companies/${id}?error=${encodeURIComponent(toArabicActionError(error))}`,
     );
   }
 

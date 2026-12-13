@@ -6,6 +6,7 @@ import { z } from "zod";
 import { profileCacheTag, requireRole } from "@/lib/auth";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import type { BloodType, Gender } from "@/types/db";
+import { toArabicActionError } from "@/lib/errors/action-error";
 
 const BLOOD_VALUES: readonly BloodType[] = [
   "A+",
@@ -116,9 +117,7 @@ export async function approveSignupRequestAction(
 
   if (createErr || !created?.user) {
     return {
-      error:
-        createErr?.message ??
-        "تعذّر إنشاء حساب المستخدم (قد يكون البريد الداخلي مُكرَّراً أو إعدادات Auth غير مكتملة).",
+      error: toArabicActionError(createErr, "تعذّر إنشاء حساب المستخدم (قد يكون البريد الداخلي مُكرَّراً أو إعدادات Auth غير مكتملة)."),
     };
   }
 
@@ -149,7 +148,7 @@ export async function approveSignupRequestAction(
 
   if (profErr) {
     await admin.auth.admin.deleteUser(uid);
-    return { error: profErr.message };
+    return { error: toArabicActionError(profErr) };
   }
 
   const { error: reqErr } = await admin
@@ -162,7 +161,7 @@ export async function approveSignupRequestAction(
     .eq("id", parsed.data.request_id);
 
   if (reqErr) {
-    return { error: reqErr.message };
+    return { error: toArabicActionError(reqErr) };
   }
 
   await admin.from("audit_log").insert({
@@ -244,7 +243,7 @@ export async function rejectSignupRequestAction(
     .eq("id", parsed.data.request_id);
 
   if (error) {
-    return { error: error.message };
+    return { error: toArabicActionError(error) };
   }
 
   await admin.from("audit_log").insert({

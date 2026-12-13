@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { requireRole } from "@/lib/auth";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
+import { toArabicActionError } from "@/lib/errors/action-error";
 
 const ALLOWED_MIME = new Set([
   "application/pdf",
@@ -64,7 +65,7 @@ export async function POST(req: NextRequest) {
 
   if (error || !data) {
     return NextResponse.json(
-      { error: error?.message ?? "فشل إنشاء رابط الرفع" },
+      { error: toArabicActionError(error, "فشل إنشاء رابط الرفع") },
       { status: 500 },
     );
   }

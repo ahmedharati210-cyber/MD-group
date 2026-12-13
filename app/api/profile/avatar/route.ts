@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { revalidateTag } from "next/cache";
 import { profileCacheTag, requireUser } from "@/lib/auth";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { toArabicActionError } from "@/lib/errors/action-error";
 
 const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 const MAX_SIZE = 2 * 1024 * 1024; // 2 MB
@@ -31,7 +32,7 @@ export async function POST(request: NextRequest) {
     .upload(storagePath, file, { upsert: true, contentType: file.type });
 
   if (uploadError) {
-    return NextResponse.json({ error: uploadError.message }, { status: 500 });
+    return NextResponse.json({ error: toArabicActionError(uploadError) }, { status: 500 });
   }
 
   const { data: { publicUrl } } = supabase.storage.from("avatars").getPublicUrl(storagePath);
@@ -42,7 +43,7 @@ export async function POST(request: NextRequest) {
     .eq("id", userId);
 
   if (updateError) {
-    return NextResponse.json({ error: updateError.message }, { status: 500 });
+    return NextResponse.json({ error: toArabicActionError(updateError) }, { status: 500 });
   }
 
   revalidateTag(profileCacheTag(userId), "default");

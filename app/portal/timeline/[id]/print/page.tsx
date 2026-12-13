@@ -229,8 +229,8 @@ export default async function PrintProjectPage({ params }: { params: Promise<{ i
                         const dueDateOnly = toDateOnlyIso(task.due_date);
                         const isOverdue = !task.is_completed && dueDateOnly && dueDateOnly < today;
                         return (
-                          <tr key={task.id} className="border-b border-gray-100">
-                            <td className="py-2 px-2 w-7 text-center">
+                          <tr key={task.id} className="border-b border-gray-100 break-inside-avoid">
+                            <td className="py-2 px-2 w-7 text-center align-top">
                               {/* Checkbox */}
                               <span className={`inline-block w-4 h-4 border-2 rounded-xs align-middle ${task.is_completed ? "bg-gray-900 border-gray-900" : "border-gray-400"}`}>
                                 {task.is_completed ? (
@@ -240,10 +240,11 @@ export default async function PrintProjectPage({ params }: { params: Promise<{ i
                                 ) : null}
                               </span>
                             </td>
-                            <td className={`py-2 px-2 truncate ${task.is_completed ? "line-through text-gray-400" : ""}`}>
-                              <span className="block truncate">{task.title}</span>
+                            {/* Wrap full text instead of truncating: long titles must print in full. */}
+                            <td className={`py-2 px-2 align-top whitespace-normal break-words ${task.is_completed ? "line-through text-gray-400" : ""}`} style={{ overflowWrap: "anywhere" }}>
+                              <span className="block">{task.title}</span>
                               {task.description ? (
-                                <span className="block text-xs text-gray-500 truncate">{task.description}</span>
+                                <span className="block text-xs text-gray-500 mt-0.5">{task.description}</span>
                               ) : null}
                             </td>
                             <td className="py-2 px-2 text-gray-500 text-xs whitespace-nowrap">

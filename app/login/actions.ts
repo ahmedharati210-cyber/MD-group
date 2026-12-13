@@ -6,6 +6,7 @@ import { cookies } from "next/headers";
 import { z } from "zod";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { PORTAL_ACTIVE_COMPANY_COOKIE } from "@/lib/portal-active-company";
+import { safeInternalPath } from "@/lib/safe-redirect";
 
 const loginSchema = z.object({
   email: z.string().email({ message: "البريد الإلكتروني غير صالح" }),
@@ -43,7 +44,8 @@ export async function loginAction(
   }
 
   revalidatePath("/", "layout");
-  redirect(parsed.data.redirectTo || "/portal");
+  // Only same-site paths are allowed; anything else lands on /portal (open-redirect guard).
+  redirect(safeInternalPath(parsed.data.redirectTo));
 }
 
 export async function logoutAction() {

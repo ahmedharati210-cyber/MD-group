@@ -17,6 +17,7 @@ import {
   createSupabaseAdminClient,
   createSupabaseServerClient,
 } from "@/lib/supabase/server";
+import { toArabicActionError } from "@/lib/errors/action-error";
 
 const uuidSchema = z.string().uuid();
 const scopeSchema = z.enum(["item", "result"]);
@@ -99,7 +100,7 @@ export async function prepareQaScreenshotUploadAction(
     .createSignedUploadUrl(storagePath);
 
   if (error || !data) {
-    return { error: error?.message ?? "فشل إنشاء رابط الرفع" };
+    return { error: toArabicActionError(error, "فشل إنشاء رابط الرفع") };
   }
 
   return {
@@ -180,7 +181,7 @@ export async function finalizeQaScreenshotUploadAction(
     )
     .single();
 
-  if (error) return { error: error.message };
+  if (error) return { error: toArabicActionError(error) };
 
   revalidateProject(projectId);
   return { attachment: data as QaAttachmentRow };
@@ -213,7 +214,7 @@ export async function getQaScreenshotSignedUrlAction(
     .eq("id", attachmentId)
     .maybeSingle<{ storage_path: string }>();
 
-  if (error) return { error: error.message };
+  if (error) return { error: toArabicActionError(error) };
   if (!row) return { error: "الصورة غير موجودة" };
 
   const admin = createSupabaseAdminClient();
@@ -222,7 +223,7 @@ export async function getQaScreenshotSignedUrlAction(
     .createSignedUrl(row.storage_path, 60 * 10);
 
   if (signError || !signed?.signedUrl) {
-    return { error: signError?.message ?? "فشل إنشاء الرابط" };
+    return { error: toArabicActionError(signError, "فشل إنشاء الرابط") };
   }
   return { url: signed.signedUrl };
 }
@@ -253,7 +254,7 @@ export async function deleteQaScreenshotAction(
       storage_path: string;
     }>();
 
-  if (error) return { error: error.message };
+  if (error) return { error: toArabicActionError(error) };
   if (!row) return { error: "الصورة غير موجودة" };
   if (row.attempt_id != null) {
     return { error: "لا يمكن حذف صور السجل" };
@@ -276,7 +277,7 @@ export async function deleteQaScreenshotAction(
     .eq("id", attachmentId)
     .is("attempt_id", null);
 
-  if (delError) return { error: delError.message };
+  if (delError) return { error: toArabicActionError(delError) };
 
   const admin = createSupabaseAdminClient();
   await admin.storage.from("documents").remove([row.storage_path]);

@@ -5,6 +5,7 @@ import { z } from "zod";
 import { passportStorageFileName, passportUploadUserMessage } from "@/lib/passport-archive-name";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import { rejectIfBot } from "@/lib/botid/verify-public-form";
+import { toArabicActionError } from "@/lib/errors/action-error";
 
 function normalizeGenderStored(input: string | null | undefined): string | null {
   const t = input?.trim() ?? "";
@@ -169,7 +170,7 @@ export async function submitEmployeeSignupAction(
 
   if (rpcErr) {
     return {
-      error: rpcErr.message ?? "تعذّر التحقق من الرابط.",
+      error: toArabicActionError(rpcErr, "تعذّر التحقق من الرابط."),
     };
   }
 
@@ -225,7 +226,7 @@ export async function submitEmployeeSignupAction(
     if (insErr) {
       await admin.storage.from("documents").remove([storagePath]);
       await admin.rpc("release_invite_slot", { p_invite_id: slot.invite_id });
-      return { error: insErr.message ?? "تعذّر حفظ الطلب." };
+      return { error: toArabicActionError(insErr, "تعذّر حفظ الطلب.") };
     }
 
     revalidateTag("badges", "default");
@@ -301,7 +302,7 @@ export async function submitEmployeeSignupAction(
 
   if (updErr) {
     await admin.storage.from("documents").remove([storagePath]);
-    return { error: updErr.message ?? "تعذّر حفظ الطلب." };
+    return { error: toArabicActionError(updErr, "تعذّر حفظ الطلب.") };
   }
 
   revalidateTag("badges", "default");

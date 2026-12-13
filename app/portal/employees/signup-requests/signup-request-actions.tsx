@@ -5,6 +5,7 @@ import { useFormStatus } from "react-dom";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import { Check, Loader2, X } from "lucide-react";
+import { usePreservedFormAction } from "@/lib/hooks/use-preserved-form-action";
 import {
   approveSignupRequestAction,
   rejectSignupRequestAction,
@@ -29,8 +30,7 @@ function ApproveButton() {
   );
 }
 
-function RejectButton() {
-  const { pending } = useFormStatus();
+function RejectButton({ pending }: { pending: boolean }) {
   return (
     <button
       type="submit"
@@ -60,10 +60,9 @@ export function SignupRequestActions({
     SignupReviewState,
     FormData
   >(approveSignupRequestAction, {});
-  const [rejectState, rejectAction] = useActionState<
-    SignupReviewState,
-    FormData
-  >(rejectSignupRequestAction, {});
+  // Hook (not action=) so a failed reject keeps the typed rejection reason.
+  const [rejectState, onRejectSubmit, rejectPending] =
+    usePreservedFormAction<SignupReviewState>(rejectSignupRequestAction, {});
 
   useEffect(() => {
     if (approveState?.ok) {
@@ -114,7 +113,7 @@ export function SignupRequestActions({
           <input type="hidden" name="request_id" value={requestId} />
           <ApproveButton />
         </form>
-        <form action={rejectAction} className="inline-flex flex-col gap-1 items-end">
+        <form onSubmit={onRejectSubmit} className="inline-flex flex-col gap-1 items-end">
           <input type="hidden" name="request_id" value={requestId} />
           <textarea
             name="rejection_reason"
@@ -122,7 +121,7 @@ export function SignupRequestActions({
             rows={2}
             className="w-full sm:w-48 text-xs px-2 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 mb-1"
           />
-          <RejectButton />
+          <RejectButton pending={rejectPending} />
         </form>
       </div>
     </div>

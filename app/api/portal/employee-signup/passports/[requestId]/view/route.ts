@@ -3,6 +3,7 @@ import { requireRole } from "@/lib/auth";
 import { canAccessDolceEmployeeSignup } from "@/lib/dolce-signup-company";
 import { getShellCompanyIdForProfile } from "@/lib/portal-active-company";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
+import { toArabicActionError } from "@/lib/errors/action-error";
 
 /**
  * Redirects to a short-lived signed URL for this signup request's passport scan.
@@ -49,7 +50,7 @@ export async function GET(
 
   if (signErr || !signed?.signedUrl) {
     return NextResponse.json(
-      { error: signErr?.message ?? "فشل إنشاء الرابط" },
+      { error: toArabicActionError(signErr, "فشل إنشاء الرابط") },
       { status: 500 },
     );
   }

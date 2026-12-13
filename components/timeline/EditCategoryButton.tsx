@@ -1,10 +1,11 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Pencil, X, Check, Loader2 } from "lucide-react";
 import toast from "react-hot-toast";
 import { updateCategoryAction } from "@/app/portal/timeline/actions";
 import type { ActionState } from "@/app/portal/timeline/actions";
+import { usePreservedFormAction } from "@/lib/hooks/use-preserved-form-action";
 
 const inputCls =
   "w-full px-3 py-2 text-sm border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 placeholder:text-gray-400 dark:placeholder:text-gray-500 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/10 outline-hidden";
@@ -22,7 +23,8 @@ export function EditCategoryButton({
   const dialogRef = useRef<HTMLDivElement>(null);
 
   const boundAction = updateCategoryAction.bind(null, categoryId, projectId);
-  const [state, formAction, isPending] = useActionState<ActionState | undefined, FormData>(
+  // Errors keep the typed values; the dialog closes only on success.
+  const [state, onSubmit, isPending] = usePreservedFormAction<ActionState | undefined>(
     boundAction,
     undefined,
   );
@@ -89,7 +91,7 @@ export function EditCategoryButton({
               </button>
             </div>
 
-            <form action={formAction} className="p-5 space-y-4">
+            <form onSubmit={onSubmit} className="p-5 space-y-4">
               {state?.error ? (
                 <p className="text-sm text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20 px-3 py-2 rounded-lg">
                   {state.error}

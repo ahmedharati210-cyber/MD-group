@@ -6,6 +6,7 @@ import { z } from "zod";
 import { requireUser, requireRole } from "@/lib/auth";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { logAudit } from "@/lib/audit";
+import { toArabicActionError } from "@/lib/errors/action-error";
 
 export type ActionState = { error?: string; ok?: boolean };
 
@@ -34,7 +35,7 @@ export async function createRequestAction(
     .insert({ company_id: profile.company_id, requester_id: userId, ...parsed.data })
     .select("id")
     .single<{ id: string }>();
-  if (error) return { error: error.message };
+  if (error) return { error: toArabicActionError(error) };
 
   void logAudit(userId, "create", "request", newReq?.id, {
     request_type: parsed.data.request_type,
@@ -67,7 +68,7 @@ export async function respondToRequestAction(
       responded_at: respondedAt,
     })
     .eq("id", requestId);
-  if (error) return { error: error.message };
+  if (error) return { error: toArabicActionError(error) };
 
   void logAudit(userId, "update", "request", requestId, {
     status,
@@ -86,7 +87,7 @@ export async function deleteRequestAction(id: string): Promise<ActionState> {
   const { userId } = await requireRole(["md_admin", "company_manager"]);
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.from("engineer_requests").delete().eq("id", id);
-  if (error) return { error: error.message };
+  if (error) return { error: toArabicActionError(error) };
 
   void logAudit(userId, "delete", "request", id);
 

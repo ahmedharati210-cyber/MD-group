@@ -1,13 +1,12 @@
 "use client";
 
-import { useActionState, useEffect } from "react";
-import { useFormStatus } from "react-dom";
+import { useEffect, useRef } from "react";
 import { KeyRound, Loader2, CircleAlert, CircleCheckBig } from "lucide-react";
 import toast from "react-hot-toast";
+import { usePreservedFormAction } from "@/lib/hooks/use-preserved-form-action";
 import { changePasswordAction, type ActionState } from "./actions";
 
-function Submit() {
-  const { pending } = useFormStatus();
+function Submit({ pending }: { pending: boolean }) {
   return (
     <button
       type="submit"
@@ -30,17 +29,24 @@ function Submit() {
 }
 
 export function ChangePasswordForm() {
-  const [state, action] = useActionState<ActionState, FormData>(
+  const [state, onSubmit, pending] = usePreservedFormAction<ActionState>(
     changePasswordAction,
     {},
   );
+  const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
     if (state?.ok) toast.success("تم تغيير كلمة المرور بنجاح");
   }, [state]);
 
+  // The form stays mounted on success, so clear the inputs manually
+  // (the hook never resets the form).
+  useEffect(() => {
+    if (state?.ok) formRef.current?.reset();
+  }, [state]);
+
   return (
-    <form action={action} className="space-y-4">
+    <form ref={formRef} onSubmit={onSubmit} className="space-y-4">
       {state?.error ? (
         <div className="flex items-start gap-3 p-4 bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 rounded-xl">
           <CircleAlert className="w-5 h-5 text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
@@ -63,8 +69,8 @@ export function ChangePasswordForm() {
             type="password"
             name="new_password"
             required
-            minLength={6}
-            placeholder="٦ أحرف على الأقل"
+            minLength={8}
+            placeholder="٨ أحرف على الأقل"
             className="w-full px-3 py-2.5 border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 placeholder:text-gray-400 dark:placeholder:text-gray-500 rounded-xl focus:border-primary-500 focus:ring-4 focus:ring-primary-500/10 outline-hidden"
           />
         </div>
@@ -76,13 +82,13 @@ export function ChangePasswordForm() {
             type="password"
             name="confirm_password"
             required
-            minLength={6}
+            minLength={8}
             placeholder="أعد كتابة كلمة المرور"
             className="w-full px-3 py-2.5 border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 placeholder:text-gray-400 dark:placeholder:text-gray-500 rounded-xl focus:border-primary-500 focus:ring-4 focus:ring-primary-500/10 outline-hidden"
           />
         </div>
       </div>
-      <Submit />
+      <Submit pending={pending} />
     </form>
   );
 }

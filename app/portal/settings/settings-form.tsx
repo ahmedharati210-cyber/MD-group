@@ -1,13 +1,12 @@
 "use client";
 
-import { useActionState, useEffect } from "react";
-import { useFormStatus } from "react-dom";
+import { useEffect } from "react";
+import { usePreservedFormAction } from "@/lib/hooks/use-preserved-form-action";
 import toast from "react-hot-toast";
 import { CircleAlert, Loader2 } from "lucide-react";
 import { updateSelfAction, type ActionState } from "./actions";
 
-function Submit() {
-  const { pending } = useFormStatus();
+function Submit({ pending }: { pending: boolean }) {
   return (
     <button
       type="submit"
@@ -34,7 +33,7 @@ type Props = {
 };
 
 export function SettingsForm({ fullName, phone, jobTitle }: Props) {
-  const [state, action] = useActionState<ActionState, FormData>(
+  const [state, onSubmit, pending] = usePreservedFormAction<ActionState>(
     updateSelfAction,
     {},
   );
@@ -44,7 +43,7 @@ export function SettingsForm({ fullName, phone, jobTitle }: Props) {
   }, [state]);
 
   return (
-    <form action={action} className="space-y-5">
+    <form onSubmit={onSubmit} className="space-y-5">
       {state?.error ? (
         <div className="flex items-start gap-3 p-4 bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 rounded-xl">
           <CircleAlert className="w-5 h-5 text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
@@ -62,7 +61,7 @@ export function SettingsForm({ fullName, phone, jobTitle }: Props) {
           defaultValue={phone ?? ""}
         />
       </div>
-      <Submit />
+      <Submit pending={pending} />
     </form>
   );
 }

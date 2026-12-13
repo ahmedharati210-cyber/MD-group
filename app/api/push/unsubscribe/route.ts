@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireUser } from "@/lib/auth";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { z } from "zod";
+import { toArabicActionError } from "@/lib/errors/action-error";
 
 const bodySchema = z.object({
   endpoint: z.string().url(),
@@ -29,7 +30,7 @@ export async function POST(request: NextRequest) {
     .eq("endpoint", parsed.data.endpoint);
 
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: toArabicActionError(error) }, { status: 500 });
   }
 
   return NextResponse.json({ ok: true });

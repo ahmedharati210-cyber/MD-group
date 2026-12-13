@@ -1,8 +1,8 @@
 "use client";
 
-import { useActionState } from "react";
 import { Loader2, Save } from "lucide-react";
 import type { ActionState } from "./actions";
+import { usePreservedFormAction } from "@/lib/hooks/use-preserved-form-action";
 import type { Company } from "@/types/db";
 
 type Action = (
@@ -23,13 +23,12 @@ const labelClasses =
   "block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1.5";
 
 export function CompanyForm({ action, initial, submitLabel = "حفظ" }: Props) {
-  const [state, formAction, pending] = useActionState<
-    ActionState | undefined,
-    FormData
+  const [state, onSubmit, pending] = usePreservedFormAction<
+    ActionState | undefined
   >(action, undefined);
 
   return (
-    <form action={formAction} className="space-y-5">
+    <form onSubmit={onSubmit} className="space-y-5">
       {initial?.id ? (
         <input type="hidden" name="id" value={initial.id} />
       ) : null}

@@ -1,13 +1,11 @@
 "use client";
 
-import { useActionState } from "react";
-import { useFormStatus } from "react-dom";
 import { CircleAlert, Loader2, Lock } from "lucide-react";
+import { usePreservedFormAction } from "@/lib/hooks/use-preserved-form-action";
 import { resetPasswordAction, type ResetPasswordState } from "./actions";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 
-function Submit() {
-  const { pending } = useFormStatus();
+function Submit({ pending }: { pending: boolean }) {
   return (
     <button
       type="submit"
@@ -27,7 +25,8 @@ function Submit() {
 }
 
 export function ResetPasswordForm() {
-  const [state, formAction] = useActionState<ResetPasswordState, FormData>(
+  // Success path calls redirect() on the server, so no client-side reset is needed.
+  const [state, onSubmit, pending] = usePreservedFormAction<ResetPasswordState>(
     resetPasswordAction,
     {},
   );
@@ -48,7 +47,7 @@ export function ResetPasswordForm() {
         </div>
 
         <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-xl dark:shadow-black/40 border border-gray-100 dark:border-gray-800 p-6 sm:p-8">
-          <form action={formAction} className="space-y-5">
+          <form onSubmit={onSubmit} className="space-y-5">
             {state?.error ? (
               <div className="flex items-start gap-3 p-4 bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 rounded-xl">
                 <CircleAlert className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
@@ -93,7 +92,7 @@ export function ResetPasswordForm() {
               </div>
             </div>
 
-            <Submit />
+            <Submit pending={pending} />
           </form>
         </div>
       </div>

@@ -4,6 +4,7 @@ import { useActionState, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Pencil, Trash2 } from "lucide-react";
 import toast from "react-hot-toast";
+import { usePreservedFormAction } from "@/lib/hooks/use-preserved-form-action";
 import {
   deleteDraftAction,
   updateDraftAction,
@@ -40,7 +41,11 @@ export function PersonalDraftRow({
 }: PersonalDraftRowProps) {
   const router = useRouter();
   const [editing, setEditing] = useState(false);
-  const [updState, updAction, updPending] = useActionState(updateDraftAction, init);
+  // Hook (not action=) so a failed save keeps the typed text in the textarea.
+  const [updState, onUpdSubmit, updPending] = usePreservedFormAction<DraftActionState>(
+    updateDraftAction,
+    init,
+  );
   const [delState, delAction, delPending] = useActionState(deleteDraftAction, init);
 
   useEffect(() => {
@@ -82,7 +87,7 @@ export function PersonalDraftRow({
       ) : null}
 
       {editing && canEdit ? (
-        <form action={updAction} className="space-y-3">
+        <form onSubmit={onUpdSubmit} className="space-y-3">
           <input type="hidden" name="id" value={id} />
           <textarea name="body" defaultValue={body} rows={5} className={inputCls} required />
           <div className="flex flex-wrap gap-2">

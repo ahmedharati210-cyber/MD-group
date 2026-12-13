@@ -54,11 +54,11 @@ export default async function EmployeeProfilePage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; created?: string }>;
 }) {
   const { userId, profile: me } = await requireUser();
   const { id } = await params;
-  const { error: errorMessage } = await searchParams;
+  const { error: errorMessage, created } = await searchParams;
 
   if (me.role === "employee" && id !== me.id) notFound();
 
@@ -142,8 +142,14 @@ export default async function EmployeeProfilePage({
         ) : null}
       </div>
 
+      {created ? (
+        <div role="status" className="mb-4 p-3 rounded-xl bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 text-sm">
+          تمت إضافة الموظف بنجاح.
+        </div>
+      ) : null}
+
       {errorMessage ? (
-        <div className="mb-4 p-3 rounded-xl bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-300 text-sm">
+        <div role="alert" className="mb-4 p-3 rounded-xl bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-300 text-sm">
           {errorMessage}
         </div>
       ) : null}
@@ -337,7 +343,7 @@ function InfoRow({
   return (
     <div className={`bg-gray-50 dark:bg-gray-800/50 rounded-xl p-3 ${span2 ? "col-span-2" : ""}`}>
       <div className="text-xs text-gray-500 dark:text-gray-400 mb-1">{label}</div>
-      <div className="text-sm font-semibold text-gray-900 dark:text-gray-100 truncate">
+      <div className="text-sm font-semibold text-gray-900 dark:text-gray-100 break-words whitespace-pre-wrap" title={value}>
         {value}
       </div>
     </div>

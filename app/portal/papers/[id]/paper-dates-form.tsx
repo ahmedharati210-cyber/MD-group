@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import toast from "react-hot-toast";
@@ -8,6 +8,7 @@ import {
   updatePaperDatesAction,
   type PaperDatesState,
 } from "@/app/portal/papers/actions";
+import { usePreservedFormAction } from "@/lib/hooks/use-preserved-form-action";
 import {
   PAPER_STAT_CATEGORIES,
   paperCategoryLabel,
@@ -62,9 +63,8 @@ export function PaperDatesForm({
 }: Props) {
   const router = useRouter();
   const wasPendingRef = useRef(false);
-  const [state, formAction, pending] = useActionState<
-    PaperDatesState | undefined,
-    FormData
+  const [state, onSubmit, pending] = usePreservedFormAction<
+    PaperDatesState | undefined
   >(updatePaperDatesAction, undefined);
 
   const categoryOptions = useMemo(
@@ -144,7 +144,7 @@ export function PaperDatesForm({
   }
 
   return (
-    <form action={formAction} className="space-y-3">
+    <form onSubmit={onSubmit} className="space-y-3">
       <input type="hidden" name="document_id" value={documentId} />
       {canChangeCompany ? (
         <div>
