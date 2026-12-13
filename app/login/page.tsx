@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Loader2, LogIn } from "lucide-react";
 import { LoginForm } from "./login-form";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
+import { safeInternalPath } from "@/lib/safe-redirect";
 
 export const metadata = {
   title: "تسجيل الدخول | MD Group",
@@ -76,5 +77,6 @@ async function LoginContent({
   searchParams: SearchParams;
 }) {
   const { redirectTo } = await searchParams;
-  return <LoginForm redirectTo={redirectTo} />;
+  // Sanitize before it reaches the hidden input; "" means no hidden input (default /portal).
+  return <LoginForm redirectTo={safeInternalPath(redirectTo, "")} />;
 }
